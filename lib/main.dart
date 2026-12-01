@@ -12,6 +12,67 @@ Future<void> main() async {
 
 final supabase = Supabase.instance.client;
 
+String priceText(Map<String, dynamic> l) {
+  final p = (l['price'] as num).toDouble();
+  final s = p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toStringAsFixed(2);
+  return '${l['currency_code'] ?? 'ZMW'} $s';
+}
+
+const listingCols =
+    'id, title, price, currency_code, sale_type, min_order_quantity, unit_label';
+
+// ---------- Favourites state ----------
+class FavState extends ChangeNotifier {
+  final Set<String> ids = {};
+
+  Future<void> load() async {
+    try {
+      final rows = await supabase.from('favourites').select('listing_id');
+      ids
+        ..clear()
+        ..addAll(rows.map((r) => r['listing_id'] as String));
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<String?> toggle(String listingId) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return 'Please log in.';
+    final had = ids.contains(listingId);
+    if (had) {
+      ids.remove(listingId);
+    } else {
+      ids.add(listingId);
+    }
+    notifyListeners();
+    try {
+      if (had) {
+        await supabase
+            .from('favourites')
+            .delete()
+            .eq('user_id', uid)
+            .eq('listing_id', listingId);
+      } else {
+        await supabase
+            .from('favourites')
+            .insert({'user_id': uid, 'listing_id': listingId});
+      }
+      return null;
+    } catch (e) {
+      if (had) {
+        ids.add(listingId);
+      } else {
+        ids.remove(listingId);
+      }
+      notifyListeners();
+      return 'Could not update favourite: $e';
+    }
+  }
+}
+
+final favs = FavState();
+
+// ---------- App ----------
 class MarketApp extends StatelessWidget {
   const MarketApp({super.key});
 
@@ -38,12 +99,13 @@ class AuthGate extends StatelessWidget {
       stream: supabase.auth.onAuthStateChange,
       builder: (context, snapshot) {
         final session = supabase.auth.currentSession;
-        return session == null ? const AuthScreen() : const HomeScreen();
+        return session == null ? const AuthScreen() : const HomeShell();
       },
     );
   }
 }
 
+// ---------- Auth ----------
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
 
@@ -183,59 +245,105 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+// ---------- Shell with bottom tabs ----------
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  String info = 'Loading profile...';
+class _HomeShellState extends State<HomeShell> {
+  int tab = 0;
 
   @override
   void initState() {
     super.initState();
-    loadProfile();
-  }
-
-  Future<void> loadProfile() async {
-    try {
-      final user = supabase.auth.currentUser!;
-      final row = await supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', user.id)
-          .maybeSingle();
-      final name = row?['full_name'] ?? '(no profile row found)';
-      if (mounted) setState(() => info = 'Hi $name\n${user.email}');
-    } catch (e) {
-      if (mounted) setState(() => info = 'Profile error: $e');
-    }
+    favs.load();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Marketplace')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(info,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20)),
-              const SizedBox(height: 24),
-              OutlinedButton(
-                onPressed: () => supabase.auth.signOut(),
-                child: const Text('Log out'),
-              ),
-            ],
-          ),
-        ),
+      body: IndexedStack(
+        index: tab,
+        children: [
+          const HomeTab(),
+          FavouritesTab(active: tab == 1),
+          const AccountTab(),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(
+              icon: Icon(Icons.favorite_border), label: 'Favourites'),
+          NavigationDestination(
+              icon: Icon(Icons.person_outline), label: 'Account'),
+        ],
       ),
     );
   }
 }
+
+// ---------- Listing card ----------
+class ListingCard extends StatelessWidget {
+  final Map<String, dynamic> listing;
+  const ListingCard({super.key, required this.listing});
+
+  @override
+  Widget build(BuildContext context) {
+    final id = listing['id'] as String;
+    final bulk = listing['sale_type'] == 'bulk';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ListingDetailScreen(listingId: id)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Container(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    child: const Center(
+                        child: Icon(Icons.image_outlined, size: 40)),
+                  ),
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: ListenableBuilder(
+                      listenable: favs,
+                      builder: (context, _) {
+                        final isFav = favs.ids.contains(id);
+                        return IconButton(
+                          icon: Icon(
+                              isFav ? Icons.favorite : Icons.favorite_border,
+                              color: isFav ? Colors.red : null),
+                          onPressed: () async {
+                            final err = await favs.toggle(id);
+                            if (err != null && context.mounted) {
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(SnackBar(content: Text(err)));
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(listing['title'] as String,
+                      maxLines: 2, overflow
