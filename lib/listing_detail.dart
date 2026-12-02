@@ -1,239 +1,194 @@
 import 'package:flutter/material.dart';
 import 'common.dart';
-import 'home_tab.dart';
-import 'listings.dart';
-import 'sell.dart';
-import 'my_listings.dart';
-import 'chat.dart';
-import 'edit_contact.dart';
+import 'contact.dart';
+import 'report.dart';
 
-class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+class ListingDetailScreen extends StatefulWidget {
+  final String listingId;
+  const ListingDetailScreen({super.key, required this.listingId});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  State<ListingDetailScreen> createState() => _ListingDetailScreenState();
 }
 
-class _HomeShellState extends State<HomeShell> {
-  int tab = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    favs.load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: tab,
-        children: [
-          const HomeTab(),
-          FavouritesTab(active: tab == 1),
-          const AccountTab(),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const SellScreen())),
-        icon: const Icon(Icons.add),
-        label: const Text('Sell'),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-          NavigationDestination(
-              icon: Icon(Icons.favorite_border), label: 'Favourites'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'Account'),
-        ],
-      ),
-    );
-  }
-}
-
-class FavouritesTab extends StatefulWidget {
-  final bool active;
-  const FavouritesTab({super.key, required this.active});
-
-  @override
-  State<FavouritesTab> createState() => _FavouritesTabState();
-}
-
-class _FavouritesTabState extends State<FavouritesTab> {
-  List<Map<String, dynamic>> items = [];
-  bool loading = true;
+class _ListingDetailScreenState extends State<ListingDetailScreen> {
+  Map<String, dynamic>? l;
   String? error;
 
   @override
   void initState() {
     super.initState();
-    favs.addListener(_onFavsChanged);
     load();
-  }
-
-  @override
-  void dispose() {
-    favs.removeListener(_onFavsChanged);
-    super.dispose();
-  }
-
-  void _onFavsChanged() {
-    if (widget.active) load();
-  }
-
-  @override
-  void didUpdateWidget(covariant FavouritesTab old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) load();
   }
 
   Future<void> load() async {
     try {
-      final rows = await supabase
-          .from('favourites')
-          .select('created_at, listings($listingCols)')
-          .order('created_at', ascending: false);
-      final list = <Map<String, dynamic>>[];
-      for (final r in rows) {
-        final l = r['listings'];
-        if (l is Map<String, dynamic>) list.add(l);
-      }
-      if (mounted) {
-        setState(() {
-          items = list;
-          error = null;
-        });
-      }
+      final row = await supabase
+          .from('listings')
+          .select(
+              '$listingCols, seller_id, description, condition, is_negotiable, published_at, '
+              'profiles(full_name, rating_avg, rating_count), categories(name)')
+          .eq('id', widget.listingId)
+          .single();
+      if (mounted) setState(() => l = row);
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not load favourites: $e');
-    } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => error = 'Could not load listing: $e');
+    }
+  }
+
+  String niceCondition(String c) {
+    switch (c) {
+      case 'like_new':
+        return 'Like new';
+      case 'new':
+        return 'New';
+      case 'used':
+        return 'Used';
+      case 'refurbished':
+        return 'Refurbished';
+      default:
+        return c;
+    }
+  }
+
+  void say(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> onMenu(String v) async {
+    if (v == 'report') {
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => ReportScreen(listingId: widget.listingId)));
+    } else if (v == 'block') {
+      final sellerId = l?['seller_id'] as String?;
+      if (sellerId == null) return;
+      final err = await blockUser(sellerId);
+      say(err ?? 'Seller blocked. You can no longer message each other.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text('Favourites',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+    final id = widget.listingId;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Listing'),
+        actions: [
+          ListenableBuilder(
+            listenable: favs,
+            builder: (context, _) {
+              final isFav = favs.ids.contains(id);
+              return IconButton(
+                icon: Icon(isFav ? Icons.favorite : Icons.favorite_border,
+                    color: isFav ? Colors.red : null),
+                onPressed: () async {
+                  final err = await favs.toggle(id);
+                  if (err != null && context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(err)));
+                  }
+                },
+              );
+            },
           ),
-          Expanded(
-            child: loading
-                ? const Center(child: CircularProgressIndicator())
-                : error != null
-                    ? Center(child: Text(error!, textAlign: TextAlign.center))
-                    : items.isEmpty
-                        ? const Center(
-                            child:
-                                Text('Tap the heart on a listing to save it.'))
-                        : GridView.builder(
-                            padding: const EdgeInsets.all(8),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              childAspectRatio: 0.78,
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 8,
-                            ),
-                            itemCount: items.length,
-                            itemBuilder: (context, i) =>
-                                ListingCard(listing: items[i]),
-                          ),
+          PopupMenuButton<String>(
+            onSelected: onMenu,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'report', child: Text('Report listing')),
+              PopupMenuItem(value: 'block', child: Text('Block seller')),
+            ],
           ),
         ],
       ),
+      body: error != null
+          ? Center(
+              child: Padding(
+                  padding: const EdgeInsets.all(24), child: Text(error!)))
+          : l == null
+              ? const Center(child: CircularProgressIndicator())
+              : buildBody(context),
     );
   }
-}
 
-class AccountTab extends StatefulWidget {
-  const AccountTab({super.key});
+  Widget buildBody(BuildContext context) {
+    final x = l!;
+    final seller = x['profiles'] as Map<String, dynamic>?;
+    final cat = x['categories'] as Map<String, dynamic>?;
+    final bulk = x['sale_type'] == 'bulk';
+    final cond = x['condition'] as String?;
+    final date = (x['published_at'] as String?)?.substring(0, 10);
+    final desc = (x['description'] as String?) ?? '';
+    final ratingCount = (seller?['rating_count'] ?? 0) as int;
 
-  @override
-  State<AccountTab> createState() => _AccountTabState();
-}
-
-class _AccountTabState extends State<AccountTab> {
-  String info = 'Loading profile...';
-
-  @override
-  void initState() {
-    super.initState();
-    loadProfile();
-  }
-
-  Future<void> loadProfile() async {
-    try {
-      final user = supabase.auth.currentUser!;
-      final row = await supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', user.id)
-          .maybeSingle();
-      final name = row?['full_name'] ?? '(no profile row found)';
-      if (mounted) setState(() => info = '$name\n${user.email}');
-    } catch (e) {
-      if (mounted) setState(() => info = 'Profile error: $e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircleAvatar(
-                  radius: 36, child: Icon(Icons.person, size: 36)),
-              const SizedBox(height: 16),
-              Text(info,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20)),
-              const SizedBox(height: 24),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const MyListingsScreen())),
-                child: const Text('My listings'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const InboxScreen())),
-                child: const Text('Messages'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const EditContactScreen())),
-                child: const Text('Edit contact'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => supabase.auth.signOut(),
-                child: const Text('Log out'),
-              ),
-            ],
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        SizedBox(
+          height: 240,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: PhotoGallery(urls: photoUrls(x)),
           ),
         ),
-      ),
+        const SizedBox(height: 16),
+        Text(x['title'] as String,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(priceText(x),
+                style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary)),
+            if (x['is_negotiable'] == true) ...[
+              const SizedBox(width: 8),
+              const Chip(label: Text('Negotiable')),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (cat != null) Chip(label: Text(cat['name'] as String)),
+            if (cond != null) Chip(label: Text(niceCondition(cond))),
+            if (bulk)
+              Chip(
+                  label: Text(
+                      'Min ${x['min_order_quantity']} ${x['unit_label']}')),
+          ],
+        ),
+        if (date != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('Posted $date',
+                style: const TextStyle(color: Colors.grey)),
+          ),
+        const SizedBox(height: 16),
+        ContactButtons(
+            listingId: x['id'] as String, title: x['title'] as String),
+        const Divider(height: 32),
+        const Text('Description',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        Text(desc.isEmpty ? 'No description.' : desc),
+        const Divider(height: 32),
+        const Text('Seller',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const CircleAvatar(child: Icon(Icons.person)),
+          title: Text((seller?['full_name'] as String?) ?? 'Seller'),
+          subtitle: Text(ratingCount == 0
+              ? 'No reviews yet'
+              : '${seller?['rating_avg']} stars ($ratingCount reviews)'),
+        ),
+      ],
     );
   }
 }
