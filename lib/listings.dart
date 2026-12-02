@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'common.dart';
+import 'contact.dart';
 
 class ListingCard extends StatelessWidget {
   final Map<String, dynamic> listing;
