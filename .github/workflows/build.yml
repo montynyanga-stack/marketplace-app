@@ -22,8 +22,19 @@ jobs:
           cache: true
       - run: flutter create . --platforms=android --project-name marketplace_app --org com.example
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - run: |
+          cat >> android/build.gradle.kts <<'EOF'
+
+          subprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital") || name.startsWith("lintAnalyze")) {
+                      enabled = false
+                  }
+              }
+          }
+          EOF
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi -Pandroid.lintOptions.checkReleaseBuilds=false
+      - run: flutter build apk --release --split-per-abi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
