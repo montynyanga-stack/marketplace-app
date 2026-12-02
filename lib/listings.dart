@@ -224,6 +224,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         const SizedBox(height: 6),
         Text(desc.isEmpty ? 'No description.' : desc),
         const Divider(height: 32),
+                ContactButtons(
+            listingId: x['id'] as String, title: x['title'] as String),
         const Text('Seller',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
