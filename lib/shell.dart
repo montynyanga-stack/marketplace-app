@@ -4,6 +4,7 @@ import 'home_tab.dart';
 import 'listings.dart';
 import 'sell.dart';
 import 'my_listings.dart';
+import 'chat.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
