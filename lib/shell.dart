@@ -5,6 +5,7 @@ import 'listings.dart';
 import 'sell.dart';
 import 'my_listings.dart';
 import 'chat.dart';
+import 'edit_contact.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -189,7 +190,7 @@ class _AccountTabState extends State<AccountTab> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -215,6 +216,14 @@ class _AccountTabState extends State<AccountTab> {
                     MaterialPageRoute(
                         builder: (_) => const InboxScreen())),
                 child: const Text('Messages'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const EditContactScreen())),
+                child: const Text('Edit contact'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
