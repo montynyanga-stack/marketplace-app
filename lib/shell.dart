@@ -210,6 +210,14 @@ class _AccountTabState extends State<AccountTab> {
               ),
               const SizedBox(height: 12),
               OutlinedButton(
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const InboxScreen())),
+                child: const Text('Messages'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
                 onPressed: () => supabase.auth.signOut(),
                 child: const Text('Log out'),
               ),
