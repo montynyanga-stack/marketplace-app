@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'common.dart';
 import 'auth.dart';
-import 'home_tab.dart';
-import 'other_tabs.dart';
+import 'common.dart';
+import 'shell.dart';
 
 const supabaseUrl = 'https://lhamaaptpdevkojpprcz.supabase.co';
 const supabaseKey = 'sb_publishable_HoxT808JmfiEg_bSi8QcvQ_-T96dk79';
@@ -26,55 +25,22 @@ class MarketApp extends StatelessWidget {
         useMaterial3: true,
         colorSchemeSeed: const Color(0xFF0F766E),
       ),
-      home: StreamBuilder<AuthState>(
-        stream: supabase.auth.onAuthStateChange,
-        builder: (context, _) {
-          final signedIn = supabase.auth.currentSession != null;
-          return signedIn ? const HomeShell() : const AuthScreen();
-        },
-      ),
+      home: const AuthGate(),
     );
   }
 }
 
-class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
-
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  int tab = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    favs.load();
-  }
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: tab,
-        children: const [
-          HomeTab(),
-          FavouritesTab(),
-          AccountTab(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-          NavigationDestination(
-              icon: Icon(Icons.favorite_border), label: 'Favourites'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'Account'),
-        ],
-      ),
+    return StreamBuilder<AuthState>(
+      stream: supabase.auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        final session = supabase.auth.currentSession;
+        return session == null ? const AuthScreen() : const HomeShell();
+      },
     );
   }
 }
