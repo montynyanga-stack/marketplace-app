@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'common.dart';
+import 'chat.dart';
 
 class ContactButtons extends StatefulWidget {
   final String listingId;
@@ -22,8 +23,8 @@ class _ContactButtonsState extends State<ContactButtons> {
 
   Future<Map<String, dynamic>?> fetchContact() async {
     try {
-      final rows = await supabase
-          .rpc('get_listing_contact', params: {'p_listing_id': widget.listingId});
+      final rows = await supabase.rpc('get_listing_contact',
+          params: {'p_listing_id': widget.listingId});
       final list = List<Map<String, dynamic>>.from(rows as List);
       if (list.isEmpty) {
         say('This seller has not added a contact number.');
@@ -66,23 +67,55 @@ class _ContactButtonsState extends State<ContactButtons> {
     if (!ok) say('Could not open WhatsApp.');
   }
 
+  Future<void> message() async {
+    setState(() => busy = true);
+    try {
+      final id = await supabase
+          .rpc('start_conversation', params: {'p_listing_id': widget.listingId});
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) =>
+                ChatScreen(conversationId: id as String, title: widget.title)),
+      );
+    } catch (e) {
+      say('Could not start chat: $e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: busy ? null : call,
-            icon: const Icon(Icons.call),
-            label: const Text('Call'),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: busy ? null : call,
+                icon: const Icon(Icons.call),
+                label: const Text('Call'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: busy ? null : whatsapp,
+                icon: const Icon(Icons.chat),
+                label: const Text('WhatsApp'),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: busy ? null : whatsapp,
-            icon: const Icon(Icons.chat),
-            label: const Text('WhatsApp'),
+            onPressed: busy ? null : message,
+            icon: const Icon(Icons.message_outlined),
+            label: const Text('Message in app'),
           ),
         ),
       ],
