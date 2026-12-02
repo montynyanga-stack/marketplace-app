@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'common.dart';
 import 'contact.dart';
+import 'report.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   final String listingId;
@@ -25,7 +26,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
       final row = await supabase
           .from('listings')
           .select(
-              '$listingCols, description, condition, is_negotiable, published_at, '
+              '$listingCols, seller_id, description, condition, is_negotiable, published_at, '
               'profiles(full_name, rating_avg, rating_count), categories(name)')
           .eq('id', widget.listingId)
           .single();
@@ -47,6 +48,25 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         return 'Refurbished';
       default:
         return c;
+    }
+  }
+
+  void say(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> onMenu(String v) async {
+    if (v == 'report') {
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => ReportScreen(listingId: widget.listingId)));
+    } else if (v == 'block') {
+      final sellerId = l?['seller_id'] as String?;
+      if (sellerId == null) return;
+      final err = await blockUser(sellerId);
+      say(err ?? 'Seller blocked. You can no longer message each other.');
     }
   }
 
@@ -73,6 +93,13 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 },
               );
             },
+          ),
+          PopupMenuButton<String>(
+            onSelected: onMenu,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'report', child: Text('Report listing')),
+              PopupMenuItem(value: 'block', child: Text('Block seller')),
+            ],
           ),
         ],
       ),
