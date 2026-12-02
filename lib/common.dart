@@ -9,8 +9,49 @@ String priceText(Map<String, dynamic> l) {
   return '${l['currency_code'] ?? 'ZMW'} $s';
 }
 
+// Kept short to save data. Includes images for the grid.
 const listingCols =
-    'id, title, price, currency_code, sale_type, min_order_quantity, unit_label';
+    'id, title, price, currency_code, sale_type, min_order_quantity, unit_label, listing_images(storage_path, display_order)';
+
+List<String> photoUrls(Map<String, dynamic> x) {
+  final imgs = (x['listing_images'] as List?) ?? [];
+  final sorted = [...imgs]..sort((a, b) => (a['display_order'] ?? 0).compareTo(b['display_order'] ?? 0));
+  return sorted.map((e) => supabase.storage.from('listing-images').getPublicUrl(e['storage_path'] as String)).toList();
+}
+
+class Photo extends StatelessWidget {
+  final String? url;
+  const Photo({super.key, this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    if (url == null) {
+      return Container(color: Colors.grey.shade300, child: const Center(child: Icon(Icons.image, color: Colors.grey)));
+    }
+    return Image.network(
+      url!,
+      fit: BoxFit.cover,
+      cacheWidth: 600,
+      errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade300, child: const Center(child: Icon(Icons.broken_image, color: Colors.grey))),
+    );
+  }
+}
+
+class PhotoGallery extends StatelessWidget {
+  final List<String> urls;
+  const PhotoGallery({super.key, required this.urls});
+
+  @override
+  Widget build(BuildContext context) {
+    if (urls.isEmpty) {
+      return Container(color: Colors.grey.shade300, child: const Center(child: Icon(Icons.image, color: Colors.grey, size: 48)));
+    }
+    return PageView.builder(
+      itemCount: urls.length,
+      itemBuilder: (_, i) => Photo(url: urls[i]),
+    );
+  }
+}
 
 class FavState extends ChangeNotifier {
   final Set<String> ids = {};
