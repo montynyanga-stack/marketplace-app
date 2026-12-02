@@ -31,7 +31,7 @@ class _HomeShellState extends State<HomeShell> {
           FavouritesTab(active: tab == 1),
           const AccountTab(),
         ],
-      ),      
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const SellScreen())),
@@ -200,6 +200,14 @@ class _AccountTabState extends State<AccountTab> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 20)),
               const SizedBox(height: 24),
+              OutlinedButton(
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const MyListingsScreen())),
+                child: const Text('My listings'),
+              ),
+              const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => supabase.auth.signOut(),
                 child: const Text('Log out'),
