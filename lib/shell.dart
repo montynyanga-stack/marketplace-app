@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'home_tab.dart';
 import 'listings.dart';
+import 'sell.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -29,6 +30,12 @@ class _HomeShellState extends State<HomeShell> {
           FavouritesTab(active: tab == 1),
           const AccountTab(),
         ],
+      ),      
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const SellScreen())),
+        icon: const Icon(Icons.add),
+        label: const Text('Sell'),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
