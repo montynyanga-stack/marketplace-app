@@ -32,7 +32,10 @@ class _ContactButtonsState extends State<ContactButtons> {
       }
       return list.first;
     } catch (e) {
-      say('Could not get contact: $e');
+      final s = e.toString();
+      say(s.contains('Too many')
+          ? 'Too many requests. Try again later.'
+          : 'Could not get contact. Try again.');
       return null;
     }
   }
@@ -70,8 +73,8 @@ class _ContactButtonsState extends State<ContactButtons> {
   Future<void> message() async {
     setState(() => busy = true);
     try {
-      final id = await supabase
-          .rpc('start_conversation', params: {'p_listing_id': widget.listingId});
+      final id = await supabase.rpc('start_conversation',
+          params: {'p_listing_id': widget.listingId});
       if (!mounted) return;
       Navigator.push(
         context,
@@ -80,7 +83,14 @@ class _ContactButtonsState extends State<ContactButtons> {
                 ChatScreen(conversationId: id as String, title: widget.title)),
       );
     } catch (e) {
-      say('Could not start chat: $e');
+      final s = e.toString();
+      if (s.contains('cannot message this seller')) {
+        say("You can't message this seller.");
+      } else if (s.contains('cannot message yourself')) {
+        say("This is your own listing.");
+      } else {
+        say('Could not start chat. Try again.');
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
