@@ -1,6 +1,17 @@
 import 'package:flutter/material.dart';
 import 'common.dart';
 
+String friendlyError(Object e) {
+  final s = e.toString();
+  if (s.contains('42501') || s.contains('row-level security')) {
+    return "Message not sent. You can't message this person.";
+  }
+  if (s.contains('SocketException') || s.contains('Failed host lookup')) {
+    return 'No internet connection. Try again.';
+  }
+  return 'Message not sent. Try again.';
+}
+
 class ChatScreen extends StatefulWidget {
   final String conversationId;
   final String title;
@@ -49,7 +60,7 @@ class _ChatScreenState extends State<ChatScreen> {
             params: {'p_conversation': widget.conversationId});
       } catch (_) {}
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not load messages: $e');
+      if (mounted) setState(() => error = 'Could not load messages.');
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -70,7 +81,7 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not send: $e')));
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     } finally {
       if (mounted) setState(() => sending = false);
@@ -194,7 +205,7 @@ class _InboxScreenState extends State<InboxScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not load chats: $e');
+      if (mounted) setState(() => error = 'Could not load chats.');
     } finally {
       if (mounted) setState(() => loading = false);
     }
