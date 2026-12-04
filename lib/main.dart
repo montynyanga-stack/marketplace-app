@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth.dart';
 import 'common.dart';
 import 'shell.dart';
+import 'theme.dart';
 
 const supabaseUrl = 'https://lhamaaptpdevkojpprcz.supabase.co';
 const supabaseKey = 'sb_publishable_HoxT808JmfiEg_bSi8QcvQ_-T96dk79';
@@ -10,7 +11,45 @@ const supabaseKey = 'sb_publishable_HoxT808JmfiEg_bSi8QcvQ_-T96dk79';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  await loadTheme();
   runApp(const MarketApp());
+}
+
+ThemeData buildTheme(Brightness b) {
+  const seed = Color(0xFF7A3E12);
+  final base = ColorScheme.fromSeed(seedColor: seed, brightness: b);
+  final cs = b == Brightness.light
+      ? base.copyWith(
+          primary: const Color(0xFF7A3E12),
+          onPrimary: Colors.white,
+          primaryContainer: const Color(0xFFF6DDBF),
+          onPrimaryContainer: const Color(0xFF3B1A05),
+          secondaryContainer: const Color(0xFFF6DDBF),
+          onSecondaryContainer: const Color(0xFF3B1A05),
+          surface: const Color(0xFFFFF8F1),
+        )
+      : base.copyWith(
+          primary: const Color(0xFFE0A36B),
+          onPrimary: const Color(0xFF3B1A05),
+          primaryContainer: const Color(0xFF5A2C0B),
+          onPrimaryContainer: const Color(0xFFF6DDBF),
+          secondaryContainer: const Color(0xFF5A2C0B),
+          onSecondaryContainer: const Color(0xFFF6DDBF),
+        );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: cs,
+    scaffoldBackgroundColor: cs.surface,
+    appBarTheme: AppBarTheme(
+      backgroundColor: cs.surface,
+      foregroundColor: cs.onSurface,
+      elevation: 0,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: cs.surface,
+      indicatorColor: cs.primaryContainer,
+    ),
+  );
 }
 
 class MarketApp extends StatelessWidget {
@@ -18,14 +57,16 @@ class MarketApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Marketplace',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF0F766E),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeNotifier,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'Marketplace',
+        debugShowCheckedModeBanner: false,
+        themeMode: mode,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        home: const AuthGate(),
       ),
-      home: const AuthGate(),
     );
   }
 }
