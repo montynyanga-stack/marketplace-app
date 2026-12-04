@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'common.dart';
+import 'blocked.dart';
 import 'home_tab.dart';
+import 'account.dart';
+import 'chat.dart';
 import 'listings.dart';
 import 'sell.dart';
-import 'my_listings.dart';
-import 'chat.dart';
-import 'edit_contact.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -16,6 +16,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
+  int inboxKey = 0;
 
   @override
   void initState() {
@@ -23,32 +24,125 @@ class _HomeShellState extends State<HomeShell> {
     favs.load();
   }
 
+  void pick(int i) {
+    setState(() {
+      tab = i;
+      if (i == 2) inboxKey++;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       body: IndexedStack(
         index: tab,
         children: [
           const HomeTab(),
           FavouritesTab(active: tab == 1),
+          InboxScreen(key: ValueKey(inboxKey)),
           const AccountTab(),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: FloatingActionButton(
+        shape: const CircleBorder(),
+        backgroundColor: cs.primary,
+        foregroundColor: cs.onPrimary,
         onPressed: () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const SellScreen())),
-        icon: const Icon(Icons.add),
-        label: const Text('Sell'),
+        child: const Icon(Icons.add, size: 32),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-          NavigationDestination(
-              icon: Icon(Icons.favorite_border), label: 'Favourites'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'Account'),
+      bottomNavigationBar: BottomAppBar(
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 6,
+        height: 68,
+        padding: EdgeInsets.zero,
+        child: Row(
+          children: [
+            Expanded(
+              child: _NavItem(
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home,
+                  label: 'Home',
+                  selected: tab == 0,
+                  onTap: () => pick(0)),
+            ),
+            Expanded(
+              child: _NavItem(
+                  icon: Icons.favorite_border,
+                  selectedIcon: Icons.favorite,
+                  label: 'Favourites',
+                  selected: tab == 1,
+                  onTap: () => pick(1)),
+            ),
+            const Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: Text('Sell', style: TextStyle(fontSize: 12)),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _NavItem(
+                  icon: Icons.chat_bubble_outline,
+                  selectedIcon: Icons.chat_bubble,
+                  label: 'Messages',
+                  selected: tab == 2,
+                  onTap: () => pick(2)),
+            ),
+            Expanded(
+              child: _NavItem(
+                  icon: Icons.person_outline,
+                  selectedIcon: Icons.person,
+                  label: 'Account',
+                  selected: tab == 3,
+                  onTap: () => pick(3)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _NavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final color = selected ? cs.primary : cs.onSurfaceVariant;
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(selected ? selectedIcon : icon, color: color),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: color,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
@@ -93,14 +187,17 @@ class _FavouritesTabState extends State<FavouritesTab> {
 
   Future<void> load() async {
     try {
+      final blocked = await loadBlockedIds();
       final rows = await supabase
           .from('favourites')
-          .select('created_at, listings($listingCols)')
+          .select('created_at, listings($listingCols, seller_id)')
           .order('created_at', ascending: false);
       final list = <Map<String, dynamic>>[];
       for (final r in rows) {
         final l = r['listings'];
-        if (l is Map<String, dynamic>) list.add(l);
+        if (l is Map<String, dynamic> && !blocked.contains(l['seller_id'])) {
+          list.add(l);
+        }
       }
       if (mounted) {
         setState(() {
@@ -109,7 +206,7 @@ class _FavouritesTabState extends State<FavouritesTab> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not load favourites: $e');
+      if (mounted) setState(() => error = 'Could not load favourites.');
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -150,89 +247,6 @@ class _FavouritesTabState extends State<FavouritesTab> {
                           ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class AccountTab extends StatefulWidget {
-  const AccountTab({super.key});
-
-  @override
-  State<AccountTab> createState() => _AccountTabState();
-}
-
-class _AccountTabState extends State<AccountTab> {
-  String info = 'Loading profile...';
-
-  @override
-  void initState() {
-    super.initState();
-    loadProfile();
-  }
-
-  Future<void> loadProfile() async {
-    try {
-      final user = supabase.auth.currentUser!;
-      final row = await supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', user.id)
-          .maybeSingle();
-      final name = row?['full_name'] ?? '(no profile row found)';
-      if (mounted) setState(() => info = '$name\n${user.email}');
-    } catch (e) {
-      if (mounted) setState(() => info = 'Profile error: $e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircleAvatar(
-                  radius: 36, child: Icon(Icons.person, size: 36)),
-              const SizedBox(height: 16),
-              Text(info,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20)),
-              const SizedBox(height: 24),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const MyListingsScreen())),
-                child: const Text('My listings'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const InboxScreen())),
-                child: const Text('Messages'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const EditContactScreen())),
-                child: const Text('Edit contact'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => supabase.auth.signOut(),
-                child: const Text('Log out'),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
