@@ -4,7 +4,7 @@ import 'common.dart';
 import 'blocked.dart';
 import 'home_tab.dart';
 import 'account.dart';
-import 'chat/inbox_screen.dart';
+import 'chat.dart';
 import 'listings.dart';
 import 'sell.dart';
 
