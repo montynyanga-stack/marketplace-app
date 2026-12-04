@@ -21,6 +21,10 @@ class _SellScreenState extends State<SellScreen> {
   List<Map<String, dynamic>> allCats = [];
   List<Map<String, dynamic>> leafCats = [];
   List<Map<String, dynamic>> locs = [];
+  List<Map<String, dynamic>> fields = [];
+  final Map<String, TextEditingController> attrCtrls = {};
+  final List<TextEditingController> allCtrls = [];
+  final Map<String, dynamic> attrVals = {};
   final List<Uint8List> photos = [];
   String? catId;
   String? locId;
@@ -29,6 +33,7 @@ class _SellScreenState extends State<SellScreen> {
   bool bulk = false;
   bool busy = false;
   bool ready = false;
+  bool fieldsLoading = false;
   String? error;
   String step = '';
 
@@ -45,6 +50,9 @@ class _SellScreenState extends State<SellScreen> {
     priceCtrl.dispose();
     minQtyCtrl.dispose();
     unitCtrl.dispose();
+    for (final c in allCtrls) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -66,7 +74,7 @@ class _SellScreenState extends State<SellScreen> {
       leafCats = allCats.where((x) => !parents.contains(x['id'])).toList();
       if (mounted) setState(() => ready = true);
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not load form data: $e');
+      if (mounted) setState(() => error = 'Could not load form data.');
     }
   }
 
@@ -85,6 +93,47 @@ class _SellScreenState extends State<SellScreen> {
     return c['name'] as String;
   }
 
+  Future<void> onCategory(String? v) async {
+    setState(() {
+      catId = v;
+      error = null;
+      fields = [];
+      attrCtrls.clear();
+      attrVals.clear();
+      fieldsLoading = v != null;
+    });
+    if (v == null) return;
+    try {
+      final rows = await supabase
+          .rpc('category_form_fields', params: {'p_category_id': v});
+      final list = List<Map<String, dynamic>>.from(rows as List);
+      for (final f in list) {
+        final key = f['key'] as String;
+        final type = f['data_type'] as String;
+        if (type == 'text' || type == 'number') {
+          final c = TextEditingController();
+          allCtrls.add(c);
+          attrCtrls[key] = c;
+        } else if (type == 'boolean') {
+          attrVals[key] = false;
+        }
+      }
+      if (mounted && catId == v) {
+        setState(() {
+          fields = list;
+          fieldsLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          fieldsLoading = false;
+          error = 'Could not load extra fields for this category.';
+        });
+      }
+    }
+  }
+
   Future<void> pickPhotos() async {
     try {
       final files = await ImagePicker()
@@ -95,8 +144,62 @@ class _SellScreenState extends State<SellScreen> {
       }
       if (mounted) setState(() {});
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not pick photos: $e');
+      if (mounted) setState(() => error = 'Could not pick photos.');
     }
+  }
+
+  // Returns the attributes map, or null after setting an error message.
+  Map<String, dynamic>? collectAttributes() {
+    final attrs = <String, dynamic>{};
+    for (final f in fields) {
+      final key = f['key'] as String;
+      final label = f['label'] as String;
+      final type = f['data_type'] as String;
+      final required = f['is_required'] == true;
+      if (type == 'text') {
+        final t = attrCtrls[key]?.text.trim() ?? '';
+        if (t.isEmpty) {
+          if (required) {
+            setState(() => error = '$label is required.');
+            return null;
+          }
+          continue;
+        }
+        if (t.length > 200) {
+          setState(() => error = '$label is too long (max 200).');
+          return null;
+        }
+        attrs[key] = t;
+      } else if (type == 'number') {
+        final t = attrCtrls[key]?.text.trim() ?? '';
+        if (t.isEmpty) {
+          if (required) {
+            setState(() => error = '$label is required.');
+            return null;
+          }
+          continue;
+        }
+        final n = double.tryParse(t);
+        if (n == null) {
+          setState(() => error = '$label must be a number.');
+          return null;
+        }
+        attrs[key] = n == n.roundToDouble() ? n.toInt() : n;
+      } else if (type == 'boolean') {
+        attrs[key] = attrVals[key] == true;
+      } else if (type == 'select') {
+        final v = attrVals[key];
+        if (v == null) {
+          if (required) {
+            setState(() => error = 'Choose $label.');
+            return null;
+          }
+          continue;
+        }
+        attrs[key] = v;
+      }
+    }
+    return attrs;
   }
 
   Future<void> submit() async {
@@ -130,12 +233,15 @@ class _SellScreenState extends State<SellScreen> {
       setState(() => error = 'Bulk needs a minimum quantity (2+) and a unit.');
       return;
     }
+    final attrs = collectAttributes();
+    if (attrs == null) return;
 
     setState(() {
       busy = true;
       error = null;
       step = 'Creating listing...';
     });
+    String? lid;
     try {
       final uid = supabase.auth.currentUser!.id;
       final data = <String, dynamic>{
@@ -147,6 +253,7 @@ class _SellScreenState extends State<SellScreen> {
         'is_negotiable': negotiable,
         'location_id': locId,
         'sale_type': isBulk ? 'bulk' : 'individual',
+        'attributes': attrs,
       };
       if (c['uses_condition'] == true) data['condition'] = condition;
       if (isBulk) {
@@ -155,10 +262,13 @@ class _SellScreenState extends State<SellScreen> {
       }
       final row =
           await supabase.from('listings').insert(data).select('id').single();
-      final lid = row['id'] as String;
+      lid = row['id'] as String;
 
       for (var i = 0; i < photos.length; i++) {
-        if (mounted) setState(() => step = 'Uploading photo ${i + 1} of ${photos.length}...');
+        if (mounted) {
+          setState(
+              () => step = 'Uploading photo ${i + 1} of ${photos.length}...');
+        }
         final path = '$uid/$lid/${i + 1}.jpg';
         await supabase.storage.from('listing-images').uploadBinary(
               path,
@@ -173,7 +283,9 @@ class _SellScreenState extends State<SellScreen> {
       }
 
       if (mounted) setState(() => step = 'Publishing...');
-      await supabase.from('listings').update({'status': 'active'}).eq('id', lid);
+      await supabase
+          .from('listings')
+          .update({'status': 'active'}).eq('id', lid);
 
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -181,10 +293,56 @@ class _SellScreenState extends State<SellScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      if (mounted) setState(() => error = 'Failed: $e');
+      if (lid != null) {
+        try {
+          await supabase.from('listings').delete().eq('id', lid);
+        } catch (_) {}
+      }
+      final msg = e is PostgrestException ? e.message : e.toString();
+      if (mounted) setState(() => error = 'Failed: $msg');
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Widget attrField(Map<String, dynamic> f) {
+    final key = f['key'] as String;
+    final type = f['data_type'] as String;
+    final label = (f['label'] as String) + (f['is_required'] == true ? ' *' : '');
+    Widget w;
+    if (type == 'text' || type == 'number') {
+      w = TextField(
+        controller: attrCtrls[key],
+        keyboardType: type == 'number'
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : TextInputType.text,
+        decoration: InputDecoration(
+            labelText: label, border: const OutlineInputBorder()),
+      );
+    } else if (type == 'boolean') {
+      w = SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(label),
+        value: attrVals[key] == true,
+        onChanged: (v) => setState(() => attrVals[key] = v),
+      );
+    } else {
+      final opts = (f['options'] is List)
+          ? (f['options'] as List).map((e) => e.toString()).toList()
+          : <String>[];
+      w = DropdownButtonFormField<String>(
+        key: ValueKey('$catId-$key'),
+        value: attrVals[key] as String?,
+        isExpanded: true,
+        decoration: InputDecoration(
+            labelText: label, border: const OutlineInputBorder()),
+        items: [
+          for (final o in opts) DropdownMenuItem(value: o, child: Text(o)),
+        ],
+        onChanged: (v) => setState(() => attrVals[key] = v),
+      );
+    }
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: w);
   }
 
   @override
@@ -216,11 +374,19 @@ class _SellScreenState extends State<SellScreen> {
                   items: [
                     for (final x in leafCats)
                       DropdownMenuItem(
-                          value: x['id'] as String, child: Text(catLabel(x))),
+                          value: x['id'] as String,
+                          child: Text(catLabel(x),
+                              overflow: TextOverflow.ellipsis)),
                   ],
-                  onChanged: (v) => setState(() => catId = v),
+                  onChanged: onCategory,
                 ),
                 const SizedBox(height: 12),
+                if (fieldsLoading)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                for (final f in fields) attrField(f),
                 TextField(
                   controller: priceCtrl,
                   keyboardType:
@@ -359,6 +525,7 @@ class _SellScreenState extends State<SellScreen> {
                     child: Text(busy ? step : 'Publish listing'),
                   ),
                 ),
+                const SizedBox(height: 24),
               ],
             ),
     );
