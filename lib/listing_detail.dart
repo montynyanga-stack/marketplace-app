@@ -27,7 +27,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
           .from('listings')
           .select(
               '$listingCols, seller_id, description, condition, is_negotiable, published_at, '
-              'profiles(full_name, rating_avg, rating_count), categories(name)')
+              'profiles!listings_seller_id_fkey(full_name, rating_avg, rating_count), categories(name)')
           .eq('id', widget.listingId)
           .single();
       if (mounted) setState(() => l = row);
@@ -115,7 +115,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
   Widget buildBody(BuildContext context) {
     final x = l!;
-    final seller = x['profiles'] as Map<String, dynamic>?;
+    final seller =
+        x['profiles'] as Map<String, dynamic>?;
     final cat = x['categories'] as Map<String, dynamic>?;
     final bulk = x['sale_type'] == 'bulk';
     final cond = x['condition'] as String?;
