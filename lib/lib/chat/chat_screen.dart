@@ -1,6 +1,4 @@
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../common.dart';
 
@@ -15,53 +13,33 @@ String friendlyError(Object e) {
   return 'Message not sent. Try again.';
 }
 
-String clock(DateTime d) =>
-    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-
-DateTime at(Map m) =>
-    DateTime.parse(m['created_at'] as String).toLocal();
-
-String day(DateTime d) {
-  final n = DateTime.now();
-  final diff = DateTime.utc(n.year, n.month, n.day)
-      .difference(DateTime.utc(d.year, d.month, d.day))
-      .inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  return '${d.day}/${d.month}/${d.year}';
+String _initials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return '?';
+  if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+  return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
 }
 
-String? otherId(Map c) =>
-    c['buyer_id'] == supabase.auth.currentUser!.id
-        ? c['seller_id'] as String?
-        : c['buyer_id'] as String?;
-
-Future<Map<String, String>> loadNames(Iterable<String> ids) async {
-  if (ids.isEmpty) return {};
-  final rows = await supabase
-      .from('profiles')
-      .select('id, full_name')
-      .inFilter('id', ids.toSet().toList());
-  return {
-    for (final r in rows)
-      r['id'] as String: (r['full_name'] as String?) ?? 'User'
-  };
+String _clock(dynamic value) {
+  if (value == null) return '';
+  final date = DateTime.tryParse(value.toString())?.toLocal();
+  if (date == null) return '';
+  final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+  final minute = date.minute.toString().padLeft(2, '0');
+  final period = date.hour >= 12 ? 'PM' : 'AM';
+  return '$hour:$minute $period';
 }
-
-Widget avatar(String name) =>
-    CircleAvatar(child: Text(name.isEmpty ? '?' : name[0].toUpperCase()));
-
-const msgCols = 'id, sender_id, body, created_at, read_at';
-const tickBlue = Color(0xFF53BDEB);
 
 class ChatScreen extends StatefulWidget {
   final String conversationId;
   final String title;
+  final String? subtitle;
 
   const ChatScreen({
     super.key,
     required this.conversationId,
     required this.title,
+    this.subtitle,
   });
 
   @override
@@ -70,298 +48,200 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final ctrl = TextEditingController();
-  final scroll = ScrollController();
-  final Map<String, Map<String, dynamic>> byId = {};
+  final focusNode = FocusNode();
+  final scrollCtrl = ScrollController();
 
+  List<Map<String, dynamic>> msgs = [];
+  bool loading = true;
+  bool sending = false;
+  String? error;
   RealtimeChannel? channel;
 
-  String name = 'Chat';
-  late String listing = widget.title;
-
-  bool loading = true, more = true, fetching = false;
-  String? error;
-  int temp = 0;
+  late String headerTitle;
+  String? headerSubtitle;
 
   @override
   void initState() {
     super.initState();
-    loadHeader();
-
-    scroll.addListener(() {
-      if (scroll.position.extentAfter < 200 && more) {
-        load(older: true);
-      }
-    });
-
-    channel = supabase
-        .channel('chat-${widget.conversationId}')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'messages',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'conversation_id',
-            value: widget.conversationId,
-          ),
-          callback: (p) {
-            if (!mounted) return;
-            setState(() {
-              byId['${p.newRecord['id']}'] = p.newRecord;
-            });
-            if (p.newRecord['sender_id'] !=
-                supabase.auth.currentUser!.id) {
-              markRead();
-            }
-          },
-        )
-        .onPostgresChanges(
-          event: PostgresChangeEvent.update,
-          schema: 'public',
-          table: 'messages',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'conversation_id',
-            value: widget.conversationId,
-          ),
-          callback: (p) {
-            if (mounted) {
-              setState(() {
-                byId['${p.newRecord['id']}'] = p.newRecord;
-              });
-            }
-          },
-        )
-        .subscribe((status, _) {
-          if (status == RealtimeSubscribeStatus.subscribed) load();
-        });
-
+    headerTitle = widget.title;
+    headerSubtitle = widget.subtitle;
     load();
+    _listenForMessages();
+    if (widget.subtitle == null) _loadHeader();
+  }
+
+  Future<void> _loadHeader() async {
+    try {
+      final me = supabase.auth.currentUser?.id;
+      if (me == null) return;
+
+      final row = await supabase
+          .from('conversations')
+          .select('buyer_id, seller_id, listings(title)')
+          .eq('id', widget.conversationId)
+          .maybeSingle();
+
+      if (row == null) return;
+
+      final peerId = row['buyer_id'] == me
+          ? row['seller_id']
+          : row['buyer_id'];
+
+      final profile = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', peerId)
+          .maybeSingle();
+
+      final listing = row['listings'] as Map<String, dynamic>?;
+
+      if (!mounted) return;
+
+      setState(() {
+        headerTitle =
+            (profile?['full_name'] as String?)?.trim().isNotEmpty == true
+                ? (profile!['full_name'] as String).trim()
+                : 'Marketplace user';
+        headerSubtitle = listing?['title'] as String? ?? widget.title;
+      });
+    } catch (_) {}
+  }
+
+  void _listenForMessages() {
+    channel = supabase.channel('chat-${widget.conversationId}')
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.insert,
+        schema: 'public',
+        table: 'messages',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'conversation_id',
+          value: widget.conversationId,
+        ),
+        callback: (_) => load(markRead: false),
+      )
+      ..subscribe();
   }
 
   @override
   void dispose() {
     if (channel != null) supabase.removeChannel(channel!);
     ctrl.dispose();
-    scroll.dispose();
+    focusNode.dispose();
+    scrollCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> loadHeader() async {
+  Future<void> load({bool markRead = true}) async {
     try {
-      final c = await supabase
-          .from('conversations')
-          .select('buyer_id, seller_id, listings(title)')
-          .eq('id', widget.conversationId)
-          .single();
-
-      final id = otherId(c);
-      final names = await loadNames([if (id != null) id]);
+      final rows = await supabase
+          .from('messages')
+          .select('id, sender_id, body, created_at')
+          .eq('conversation_id', widget.conversationId)
+          .order('created_at', ascending: false)
+          .limit(100);
 
       if (mounted) {
         setState(() {
-          name = names[id] ?? 'User';
-          listing =
-              (c['listings'] as Map?)?['title'] ?? 'Listing removed';
+          msgs = List<Map<String, dynamic>>.from(rows);
+          error = null;
         });
       }
-    } catch (_) {}
-  }
 
-  Future<void> markRead() async {
-    try {
-      await supabase.rpc(
-        'mark_conversation_read',
-        params: {'p_conversation': widget.conversationId},
-      );
-    } catch (_) {}
-  }
-
-  Future<void> load({bool older = false}) async {
-    if (fetching) return;
-    fetching = true;
-
-    try {
-      var q = supabase
-          .from('messages')
-          .select(msgCols)
-          .eq('conversation_id', widget.conversationId);
-
-      final saved =
-          byId.values.where((m) => m['state'] == null).toList();
-
-      if (older && saved.isNotEmpty) {
-        final first = saved
-            .map((m) => DateTime.parse(m['created_at']))
-            .reduce((a, b) => a.isBefore(b) ? a : b);
-
-        q = q.lt(
-          'created_at',
-          first.toUtc().toIso8601String(),
-        );
+      if (markRead) {
+        try {
+          await supabase.rpc(
+            'mark_conversation_read',
+            params: {'p_conversation': widget.conversationId},
+          );
+        } catch (_) {}
       }
-
-      final rows =
-          await q.order('created_at', ascending: false).limit(50);
-
-      if (!mounted) return;
-
-      setState(() {
-        for (final r in rows) {
-          byId['${r['id']}'] = r;
-        }
-
-        if (older || saved.isEmpty) {
-          more = rows.length == 50;
-        }
-
-        error = null;
-      });
-
-      if (!older) markRead();
     } catch (_) {
-      if (mounted && byId.isEmpty) {
+      if (mounted) {
         setState(() {
-          error = 'Could not load messages. Tap to retry.';
+          error = 'Could not load messages. Pull down to try again.';
         });
       }
     } finally {
-      fetching = false;
-      if (mounted) setState(() => loading = false);
+      if (mounted && loading) {
+        setState(() => loading = false);
+      }
     }
   }
 
-  Future<void> send([String? retryKey]) async {
-    final text = retryKey == null
-        ? ctrl.text.trim()
-        : byId[retryKey]!['body'] as String;
+  Future<void> send() async {
+    final text = ctrl.text.trim();
+    final userId = supabase.auth.currentUser?.id;
 
-    if (text.isEmpty) return;
+    if (text.isEmpty || sending || userId == null) return;
 
-    final key = retryKey ?? 'tmp${temp++}';
-    final me = supabase.auth.currentUser!.id;
-
-    if (retryKey == null) ctrl.clear();
-
-    setState(() {
-      byId[key] = {
-        'sender_id': me,
-        'body': text,
-        'created_at': DateTime.now().toUtc().toIso8601String(),
-        'state': 'sending',
-      };
-    });
-
-    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() => sending = true);
 
     try {
-      final row = await supabase
-          .from('messages')
-          .insert({
-            'conversation_id': widget.conversationId,
-            'sender_id': me,
-            'body': text,
-          })
-          .select(msgCols)
-          .single();
-
-      if (mounted) {
-        setState(() {
-          byId.remove(key);
-          byId['${row['id']}'] = row;
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        byId[key]!['state'] = 'failed';
+      await supabase.from('messages').insert({
+        'conversation_id': widget.conversationId,
+        'sender_id': userId,
+        'body': text,
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e))),
-      );
+      ctrl.clear();
+      await load(markRead: false);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyError(e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
     }
   }
 
-  Widget bubble(String key, Map m, bool tail, bool dark) {
-    final mine =
-        m['sender_id'] == supabase.auth.currentUser!.id;
-
-    final state = m['state'];
-
-    final color = mine
-        ? (dark
-            ? const Color(0xFF005C4B)
-            : const Color(0xFFD9FDD3))
-        : (dark
-            ? const Color(0xFF202C33)
-            : Colors.white);
+  Widget _messageBubble(Map<String, dynamic> message, String myId) {
+    final mine = message['sender_id'] == myId;
+    final cs = Theme.of(context).colorScheme;
 
     return Align(
-      alignment:
-          mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: GestureDetector(
-        onTap: state == 'failed' ? () => send(key) : null,
-        onLongPress: () {
-          Clipboard.setData(
-            ClipboardData(text: m['body']),
-          );
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Copied')),
-          );
-        },
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * .78,
+        ),
         child: Container(
-          margin: EdgeInsets.fromLTRB(
-            10, tail ? 8 : 2, 10, 0,
-          ),
-          padding: const EdgeInsets.fromLTRB(10, 6, 8, 4),
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width * .8,
-          ),
+          margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          padding: const EdgeInsets.fromLTRB(13, 9, 11, 7),
           decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(10).copyWith(
-              topLeft: !mine && tail ? Radius.zero : null,
-              topRight: mine && tail ? Radius.zero : null,
+            color: mine ? cs.primaryContainer : cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(17),
+              topRight: const Radius.circular(17),
+              bottomLeft: Radius.circular(mine ? 17 : 5),
+              bottomRight: Radius.circular(mine ? 5 : 17),
             ),
           ),
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                m['body'],
-                style: const TextStyle(fontSize: 16),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    state == 'failed'
-                        ? 'Tap to retry'
-                        : clock(at(m)),
-                    style: const TextStyle(fontSize: 11),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  (message['body'] as String?) ?? '',
+                  style: TextStyle(
+                    color: mine ? cs.onPrimaryContainer : cs.onSurface,
+                    fontSize: 15,
+                    height: 1.3,
                   ),
-                  if (mine) ...[
-                    const SizedBox(width: 3),
-                    Icon(
-                      state == null
-                          ? (m['read_at'] != null
-                              ? Icons.done_all
-                              : Icons.check)
-                          : state == 'sending'
-                              ? Icons.schedule
-                              : Icons.error_outline,
-                      color: state == null && m['read_at'] != null
-                          ? tickBlue
-                          : null,
-                      size: 15,
-                    ),
-                  ],
-                ],
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _clock(message['created_at']),
+                style: TextStyle(
+                  fontSize: 10,
+                  color: mine
+                      ? cs.onPrimaryContainer.withValues(alpha: .7)
+                      : cs.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -372,38 +252,49 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dark =
-        Theme.of(context).brightness == Brightness.dark;
-
-    final list = byId.entries.toList()
-      ..sort(
-        (a, b) => at(b.value).compareTo(at(a.value)),
-      );
+    final me = supabase.auth.currentUser?.id ?? '';
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: dark
-          ? const Color(0xFF0B141A)
-          : const Color(0xFFEFE7DE),
       appBar: AppBar(
         titleSpacing: 0,
         title: Row(
           children: [
-            avatar(name),
+            CircleAvatar(
+              radius: 19,
+              backgroundColor: cs.primaryContainer,
+              child: Text(
+                _initials(headerTitle),
+                style: TextStyle(
+                  color: cs.onPrimaryContainer,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    name,
+                    headerTitle,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  Text(
-                    listing,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
-                  ),
+                  if (headerSubtitle != null && headerSubtitle!.isNotEmpty)
+                    Text(
+                      headerSubtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -414,93 +305,104 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           Expanded(
             child: loading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
-                : error != null && list.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : error != null
                     ? Center(
-                        child: TextButton(
-                          onPressed: load,
-                          child: Text(error!),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(error!, textAlign: TextAlign.center),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: () => load(),
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Retry'),
+                            ),
+                          ],
                         ),
                       )
-                    : ListView.builder(
-                        controller: scroll,
-                        reverse: true,
-                        padding:
-                            const EdgeInsets.only(bottom: 8),
-                        itemCount: list.length,
-                        itemBuilder: (_, i) {
-                          final m = list[i].value;
-                          final prev = i + 1 < list.length
-                              ? list[i + 1].value
-                              : null;
-
-                          final newDay = prev == null ||
-                              day(at(prev)) != day(at(m));
-
-                          return Column(
-                            children: [
-                              if (newDay)
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.only(top: 8),
-                                  child: Chip(
-                                    label: Text(day(at(m))),
-                                  ),
-                                ),
-                              bubble(
-                                list[i].key,
-                                m,
-                                newDay ||
-                                    prev?['sender_id'] !=
-                                        m['sender_id'],
-                                dark,
+                    : RefreshIndicator(
+                        onRefresh: () => load(),
+                        child: msgs.isEmpty
+                            ? ListView(
+                                children: const [
+                                  SizedBox(height: 150),
+                                  Center(child: Text('Start the conversation')),
+                                ],
+                              )
+                            : ListView.builder(
+                                controller: scrollCtrl,
+                                reverse: true,
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(12, 14, 12, 18),
+                                itemCount: msgs.length,
+                                itemBuilder: (context, i) {
+                                  return _messageBubble(msgs[i], me);
+                                },
                               ),
-                            ],
-                          );
-                        },
                       ),
           ),
           SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: cs.outlineVariant.withValues(alpha: .5),
+                  ),
+                ),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
                       controller: ctrl,
+                      focusNode: focusNode,
                       minLines: 1,
                       maxLines: 5,
-                      textCapitalization:
-                          TextCapitalization.sentences,
+                      textCapitalization: TextCapitalization.sentences,
+                      onSubmitted: (_) => send(),
                       decoration: InputDecoration(
-                        hintText: 'Message',
+                        hintText: 'Type a message',
                         filled: true,
-                        fillColor: dark
-                            ? const Color(0xFF202C33)
-                            : Colors.white,
+                        fillColor:
+                            cs.surfaceContainerHighest.withValues(alpha: .55),
                         border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(25),
                           borderSide: BorderSide.none,
-                          borderRadius:
-                              BorderRadius.circular(26),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(25),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 17,
+                          vertical: 11,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  IconButton.filled(
-                    style: IconButton.styleFrom(
-                      backgroundColor:
-                          const Color(0xFF00A884),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(52, 52),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 46,
+                    width: 46,
+                    child: FilledButton(
+                      onPressed: sending ? null : send,
+                      style: FilledButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        shape: const CircleBorder(),
+                      ),
+                      child: sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send_rounded, size: 20),
                     ),
-                    tooltip: 'Send',
-                    onPressed: send,
-                    icon: const Icon(Icons.send),
                   ),
                 ],
               ),
