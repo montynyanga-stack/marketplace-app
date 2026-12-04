@@ -1,9 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'home_tab.dart';
 import 'account.dart';
-import 'chat.dart';
+import 'chat/inbox_screen.dart';
 import 'listings.dart';
 import 'sell.dart';
 
@@ -44,13 +45,16 @@ class _HomeShellState extends State<HomeShell> {
           const AccountTab(),
         ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation:
+          FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
         shape: const CircleBorder(),
         backgroundColor: cs.primary,
         foregroundColor: cs.onPrimary,
-        onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const SellScreen())),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SellScreen()),
+        ),
         child: const Icon(Icons.add, size: 32),
       ),
       bottomNavigationBar: BottomAppBar(
@@ -62,44 +66,51 @@ class _HomeShellState extends State<HomeShell> {
           children: [
             Expanded(
               child: _NavItem(
-                  icon: Icons.home_outlined,
-                  selectedIcon: Icons.home,
-                  label: 'Home',
-                  selected: tab == 0,
-                  onTap: () => pick(0)),
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home,
+                label: 'Home',
+                selected: tab == 0,
+                onTap: () => pick(0),
+              ),
             ),
             Expanded(
               child: _NavItem(
-                  icon: Icons.favorite_border,
-                  selectedIcon: Icons.favorite,
-                  label: 'Favourites',
-                  selected: tab == 1,
-                  onTap: () => pick(1)),
+                icon: Icons.favorite_border,
+                selectedIcon: Icons.favorite,
+                label: 'Favourites',
+                selected: tab == 1,
+                onTap: () => pick(1),
+              ),
             ),
             const Expanded(
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(
                   padding: EdgeInsets.only(bottom: 6),
-                  child: Text('Sell', style: TextStyle(fontSize: 12)),
+                  child: Text(
+                    'Sell',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
               ),
             ),
             Expanded(
               child: _NavItem(
-                  icon: Icons.chat_bubble_outline,
-                  selectedIcon: Icons.chat_bubble,
-                  label: 'Messages',
-                  selected: tab == 2,
-                  onTap: () => pick(2)),
+                icon: Icons.chat_bubble_outline,
+                selectedIcon: Icons.chat_bubble,
+                label: 'Messages',
+                selected: tab == 2,
+                onTap: () => pick(2),
+              ),
             ),
             Expanded(
               child: _NavItem(
-                  icon: Icons.person_outline,
-                  selectedIcon: Icons.person,
-                  label: 'Account',
-                  selected: tab == 3,
-                  onTap: () => pick(3)),
+                icon: Icons.person_outline,
+                selectedIcon: Icons.person,
+                label: 'Account',
+                selected: tab == 3,
+                onTap: () => pick(3),
+              ),
             ),
           ],
         ),
@@ -114,6 +125,7 @@ class _NavItem extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
   const _NavItem({
     required this.icon,
     required this.selectedIcon,
@@ -126,6 +138,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final color = selected ? cs.primary : cs.onSurfaceVariant;
+
     return InkWell(
       onTap: onTap,
       child: Column(
@@ -140,7 +153,8 @@ class _NavItem extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               color: color,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight:
+                  selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
         ],
@@ -151,7 +165,11 @@ class _NavItem extends StatelessWidget {
 
 class FavouritesTab extends StatefulWidget {
   final bool active;
-  const FavouritesTab({super.key, required this.active});
+
+  const FavouritesTab({
+    super.key,
+    required this.active,
+  });
 
   @override
   State<FavouritesTab> createState() => _FavouritesTabState();
@@ -188,17 +206,22 @@ class _FavouritesTabState extends State<FavouritesTab> {
   Future<void> load() async {
     try {
       final blocked = await loadBlockedIds();
+
       final rows = await supabase
           .from('favourites')
           .select('created_at, listings($listingCols, seller_id)')
           .order('created_at', ascending: false);
+
       final list = <Map<String, dynamic>>[];
+
       for (final r in rows) {
         final l = r['listings'];
-        if (l is Map<String, dynamic> && !blocked.contains(l['seller_id'])) {
+        if (l is Map<String, dynamic> &&
+            !blocked.contains(l['seller_id'])) {
           list.add(l);
         }
       }
+
       if (mounted) {
         setState(() {
           items = list;
@@ -206,9 +229,13 @@ class _FavouritesTabState extends State<FavouritesTab> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not load favourites.');
+      if (mounted) {
+        setState(() => error = 'Could not load favourites.');
+      }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -220,18 +247,32 @@ class _FavouritesTabState extends State<FavouritesTab> {
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text('Favourites',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            child: Text(
+              'Favourites',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
           Expanded(
             child: loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    child: CircularProgressIndicator(),
+                  )
                 : error != null
-                    ? Center(child: Text(error!, textAlign: TextAlign.center))
+                    ? Center(
+                        child: Text(
+                          error!,
+                          textAlign: TextAlign.center,
+                        ),
+                      )
                     : items.isEmpty
                         ? const Center(
-                            child:
-                                Text('Tap the heart on a listing to save it.'))
+                            child: Text(
+                              'Tap the heart on a listing to save it.',
+                            ),
+                          )
                         : GridView.builder(
                             padding: const EdgeInsets.all(8),
                             gridDelegate:
