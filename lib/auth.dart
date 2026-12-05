@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
+import 'reset_password.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -121,6 +122,17 @@ class _AuthScreenState extends State<AuthScreen> {
                         : Text(isLogin ? 'Log in' : 'Sign up'),
                   ),
                 ),
+                if (isLogin)
+                  TextButton(
+                    onPressed: loading
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => ResetPasswordScreen(
+                                    email: emailCtrl.text.trim()))),
+                    child: const Text('Forgot password?'),
+                  ),
                 TextButton(
                   onPressed: loading
                       ? null
