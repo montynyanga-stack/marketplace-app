@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'contact.dart';
 import 'report.dart';
+import 'reviews.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   final String listingId;
@@ -188,6 +189,15 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
           subtitle: Text(ratingCount == 0
               ? 'No reviews yet'
               : '${seller?['rating_avg']} stars ($ratingCount reviews)'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => SellerReviewsScreen(
+                      sellerId: x['seller_id'] as String,
+                      sellerName:
+                          (seller?['full_name'] as String?) ?? 'Seller',
+                      listingId: x['id'] as String))),
         ),
       ],
     );
