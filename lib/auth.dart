@@ -17,6 +17,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool isLogin = true;
   bool loading = false;
   String? error;
+  String? info;
 
   @override
   void dispose() {
@@ -43,20 +44,32 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       loading = true;
       error = null;
+      info = null;
     });
 
     try {
       if (isLogin) {
         await supabase.auth.signInWithPassword(email: email, password: pass);
       } else {
-        await supabase.auth.signUp(
+        final res = await supabase.auth.signUp(
           email: email,
           password: pass,
           data: {'full_name': name},
         );
+        if (res.session == null && mounted) {
+          setState(() {
+            isLogin = true;
+            info = 'Check your email and tap the confirmation link. '
+                'Then come back and log in.';
+          });
+        }
       }
     } on AuthException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message.toLowerCase().contains('not confirmed')
+            ? 'Confirm your email first. Check your inbox and spam folder.'
+            : e.message);
+      }
     } catch (e) {
       if (mounted) setState(() => error = 'Something went wrong: $e');
     } finally {
@@ -103,6 +116,12 @@ class _AuthScreenState extends State<AuthScreen> {
                   decoration: const InputDecoration(
                       labelText: 'Password', border: OutlineInputBorder()),
                 ),
+                if (info != null) ...[
+                  const SizedBox(height: 12),
+                  Text(info!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary)),
+                ],
                 if (error != null) ...[
                   const SizedBox(height: 12),
                   Text(error!,
