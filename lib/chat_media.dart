@@ -208,6 +208,28 @@ Future<Map<String, dynamic>> sendDocument(
   return row;
 }
 
+Future<List<int>> _fetch(String url) async {
+  Object? last;
+  for (var i = 0; i < 3; i++) {
+    final c = HttpClient();
+    try {
+      final req = await c.getUrl(Uri.parse(url));
+      final res = await req.close();
+      if (res.statusCode != 200) throw 'Server said ${res.statusCode}';
+      final out = <int>[];
+      await for (final chunk in res) {
+        out.addAll(chunk);
+      }
+      return out;
+    } catch (e) {
+      last = e;
+    } finally {
+      c.close(force: true);
+    }
+  }
+  throw last ?? 'Download failed';
+}
+
 class DocTile extends StatelessWidget {
   final String name;
   final int? size;
@@ -243,8 +265,7 @@ class DocTile extends StatelessWidget {
                 return;
               }
               try {
-                final bytes =
-                    await supabase.storage.from('chat-media').download(path!);
+                final bytes = await _fetch(url);
                 final safe = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
                 final f = File('${Directory.systemTemp.path}/$safe');
                 await f.writeAsBytes(bytes);

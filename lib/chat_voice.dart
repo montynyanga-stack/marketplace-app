@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'chat_media.dart';
 
+const _green = Color(0xFF1DAA61);
+
 Future<Map<String, dynamic>> sendVoice(
     String conversationId, String file, int secs, String cols) async {
   final bytes = await File(file).readAsBytes();
@@ -144,7 +146,7 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
                     height: 4 + v * 32,
                     margin: const EdgeInsets.symmetric(horizontal: 1),
                     decoration: BoxDecoration(
-                        color: const Color(0xFF00A884),
+                        color: _green,
                         borderRadius: BorderRadius.circular(2)),
                   ),
               ],
@@ -153,7 +155,7 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
         ),
         IconButton.filled(
           style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFF1DAA61),
+              backgroundColor: _green,
               foregroundColor: Colors.white,
               minimumSize: const Size(52, 52)),
           tooltip: 'Send',
@@ -242,7 +244,11 @@ class _VoicePlayerState extends State<VoicePlayer> {
   @override
   Widget build(BuildContext context) {
     final total = widget.seconds <= 0 ? 1 : widget.seconds;
-    final frac = (pos.inMilliseconds / (total * 1000)).clamp(0.0, 1.0);
+    final frac =
+        (pos.inMilliseconds / (total * 1000)).clamp(0.0, 1.0).toDouble();
+    const w = 140.0;
+    const ball = 12.0;
+    final shown = (playing || pos > Duration.zero) ? pos.inSeconds : widget.seconds;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       loading
           ? const SizedBox(
@@ -252,47 +258,51 @@ class _VoicePlayerState extends State<VoicePlayer> {
                   padding: EdgeInsets.all(14),
                   child: CircularProgressIndicator(strokeWidth: 2)))
           : IconButton(
-              icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 30),
+              icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 32),
               onPressed: widget.path == null ? null : toggle,
             ),
-      SizedBox(
-        width: 110,
-        height: 30,
-        child: Stack(
-          alignment: Alignment.centerLeft,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: w,
+            height: 28,
+            child: Stack(
+              alignment: Alignment.centerLeft,
               children: [
-                for (var i = 0; i < 28; i++)
-                  Container(
-                    width: 2.5,
-                    height: 5 + ((i * 7 + 3) % 11) * 2.0,
-                    decoration: BoxDecoration(
-                        color: (i / 28) <= frac
-                            ? const Color(0xFF1DAA61)
-                            : Colors.grey,
-                        borderRadius: BorderRadius.circular(2)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < 34; i++)
+                      Container(
+                        width: 2.5,
+                        height: 6 + ((i * 7 + 3) % 11) * 1.8,
+                        decoration: BoxDecoration(
+                            color: (i / 34) < frac
+                                ? _green
+                                : Colors.grey.shade400,
+                            borderRadius: BorderRadius.circular(2)),
+                      ),
+                  ],
+                ),
+                Positioned(
+                  left: frac * (w - ball),
+                  child: Container(
+                    width: ball,
+                    height: ball,
+                    decoration: const BoxDecoration(
+                        color: _green, shape: BoxShape.circle),
                   ),
+                ),
               ],
             ),
-            Positioned(
-              left: frac * 100,
-              child: Container(
-                width: 11,
-                height: 11,
-                decoration: const BoxDecoration(
-                    color: Color(0xFF1DAA61), shape: BoxShape.circle),
-              ),
-            ),
-          ],
-        ),
+          ),
+          Text(_fmt(shown), style: const TextStyle(fontSize: 12)),
+        ],
       ),
-      const SizedBox(width: 8),
-      Text(_fmt(playing || pos > Duration.zero ? pos.inSeconds : widget.seconds),
-          style: const TextStyle(fontSize: 12)),
-      const SizedBox(width: 4),
+      const SizedBox(width: 6),
     ]);
   }
 }
