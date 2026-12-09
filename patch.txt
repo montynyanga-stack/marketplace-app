@@ -1,8 +1,0 @@
-@@EDIT lib/chat_media.dart
-<<<<
-        fileOptions: FileOptions(contentType: _mimeFor(f.name)),
-      );
-====
-        fileOptions: FileOptions(contentType: _mimeFor(f.name)),
-      ).catchError((e) => throw 'UPLOAD failed: $e');
->>>>

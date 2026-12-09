@@ -188,7 +188,7 @@ Future<Map<String, dynamic>> sendDocument(
         path,
         bytes,
         fileOptions: FileOptions(contentType: _mimeFor(f.name)),
-      );
+      ).catchError((e) => throw 'UPLOAD failed: $e');
   final row = await supabase
       .from('messages')
       .insert({
