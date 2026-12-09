@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,7 +8,8 @@ import 'chat_bg.dart';
 import 'emoji_panel.dart';
 import 'chat_media.dart';
 
-const _cols = 'id, sender_id, body, created_at, read_at, media_path';
+const _cols =
+    'id, sender_id, body, created_at, read_at, media_path, media_type, media_name, media_size';
 
 class ChatScreen extends StatefulWidget {
   final String conversationId;
@@ -244,7 +246,8 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => showEmoji = true);
     }
   }
-    Widget photoBubble(Map m, Color color, Widget status, bool tail) {
+
+  Widget photoBubble(Map m, Color color, Widget status, bool tail) {
     final path = m['media_path'] as String?;
     return Container(
       margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
