@@ -218,7 +218,9 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       setState(() => byId[key]!['state'] = 'failed');
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(friendlyError(e))));
+                    .showSnackBar(SnackBar(
+              duration: const Duration(seconds: 15),
+              content: Text(e.toString())));
     }
   }
 
