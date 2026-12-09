@@ -22,6 +22,8 @@ jobs:
           cache: true
       - run: flutter create . --platforms=android --project-name marketplace_app --org com.example
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - run: sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - run: sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts
       - run: |
           cat >> android/build.gradle.kts <<'EOF'
 
@@ -31,6 +33,12 @@ jobs:
                       enabled = false
                   }
               }
+              val fixSdk: Project.() -> Unit = {
+                  extensions.findByName("android")?.withGroovyBuilder {
+                      "compileSdkVersion"(36)
+                  }
+              }
+              if (state.executed) fixSdk() else afterEvaluate { fixSdk() }
           }
           EOF
       - run: flutter pub get
