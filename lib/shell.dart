@@ -6,6 +6,7 @@ import 'account.dart';
 import 'chat.dart';
 import 'listings.dart';
 import 'sell.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -17,11 +18,42 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   int inboxKey = 0;
+  int unread = 0;
+  RealtimeChannel? badgeChannel;
 
   @override
   void initState() {
     super.initState();
     favs.load();
+    loadUnread();
+    badgeChannel = supabase
+        .channel('unread-badge')
+        .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'messages',
+            callback: (_) => loadUnread())
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (badgeChannel != null) supabase.removeChannel(badgeChannel!);
+    super.dispose();
+  }
+
+  Future<void> loadUnread() async {
+    try {
+      final me = supabase.auth.currentUser?.id;
+      if (me == null) return;
+      final rows = await supabase
+          .from('messages')
+          .select('id')
+          .neq('sender_id', me)
+          .isFilter('read_at', null)
+          .limit(100);
+      if (mounted) setState(() => unread = rows.length);
+    } catch (_) {}
   }
 
   void pick(int i) {
@@ -29,6 +61,7 @@ class _HomeShellState extends State<HomeShell> {
       tab = i;
       if (i == 2) inboxKey++;
     });
+    loadUnread();
   }
 
   @override
@@ -98,6 +131,7 @@ class _HomeShellState extends State<HomeShell> {
                 icon: Icons.chat_bubble_outline,
                 selectedIcon: Icons.chat_bubble,
                 label: 'Messages',
+                badge: unread,
                 selected: tab == 2,
                 onTap: () => pick(2),
               ),
@@ -124,8 +158,10 @@ class _NavItem extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final int badge;
 
   const _NavItem({
+    this.badge = 0,
     required this.icon,
     required this.selectedIcon,
     required this.label,
@@ -151,7 +187,12 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(selected ? selectedIcon : icon, color: color, size: 26),
+              Badge(
+                isLabelVisible: badge > 0,
+                label: Text(badge > 99 ? '99+' : '$badge'),
+                child: Icon(
+                    selected ? selectedIcon : icon, color: color, size: 26),
+              ),
               const SizedBox(height: 2),
               Text(
                 label,
