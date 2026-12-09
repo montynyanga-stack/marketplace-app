@@ -112,7 +112,7 @@ class ChatImage extends StatelessWidget {
             MaterialPageRoute(builder: (_) => FullImage(url: url)),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(15),
             child: SizedBox(
               width: 220,
               height: 220,

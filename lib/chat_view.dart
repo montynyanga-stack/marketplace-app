@@ -263,7 +263,7 @@ class _ChatScreenState extends State<ChatScreen> {
       margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(10)),
+          color: color, borderRadius: BorderRadius.circular(18)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -319,7 +319,7 @@ class _ChatScreenState extends State<ChatScreen> {
       constraints:
           BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
       decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(10)),
+          color: color, borderRadius: BorderRadius.circular(18)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -362,7 +362,7 @@ class _ChatScreenState extends State<ChatScreen> {
       margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(10)),
+          color: color, borderRadius: BorderRadius.circular(18)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -446,12 +446,12 @@ class _ChatScreenState extends State<ChatScreen> {
     } else {
       content = Container(
         margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
-        padding: const EdgeInsets.fromLTRB(10, 6, 8, 4),
+        padding: const EdgeInsets.fromLTRB(14, 8, 10, 5),
         constraints:
             BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
         decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(10).copyWith(
+            borderRadius: BorderRadius.circular(18).copyWith(
                 topLeft: !mine && tail ? Radius.zero : null,
                 topRight: mine && tail ? Radius.zero : null)),
         child: Wrap(
