@@ -50,6 +50,8 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
   Timer? timer;
   int secs = 0;
   bool finished = false;
+  StreamSubscription<Amplitude>? ampSub;
+  final List<double> levels = [];
 
   @override
   void initState() {
@@ -73,6 +75,16 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
           '${Directory.systemTemp.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
       await rec.start(const RecordConfig(encoder: AudioEncoder.aacLc),
           path: p);
+      ampSub = rec
+          .onAmplitudeChanged(const Duration(milliseconds: 100))
+          .listen((a) {
+        final v = ((a.current + 50) / 50).clamp(0.0, 1.0).toDouble();
+        if (!mounted) return;
+        setState(() {
+          levels.add(v);
+          if (levels.length > 36) levels.removeAt(0);
+        });
+      });
       timer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (mounted) setState(() => secs++);
       });
@@ -85,6 +97,7 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
   Future<void> finish(bool send) async {
     if (finished) return;
     finished = true;
+    ampSub?.cancel();
     timer?.cancel();
     String? p;
     try {
@@ -99,6 +112,7 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
 
   @override
   void dispose() {
+    ampSub?.cancel();
     timer?.cancel();
     rec.dispose();
     super.dispose();
@@ -117,7 +131,26 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
         const Icon(Icons.fiber_manual_record, color: Colors.red, size: 14),
         const SizedBox(width: 6),
         Text(_fmt(secs), style: const TextStyle(fontSize: 16)),
-        const Spacer(),
+        Expanded(
+          child: SizedBox(
+            height: 40,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                for (final v in levels)
+                  Container(
+                    width: 3,
+                    height: 4 + v * 32,
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                    decoration: BoxDecoration(
+                        color: const Color(0xFF00A884),
+                        borderRadius: BorderRadius.circular(2)),
+                  ),
+              ],
+            ),
+          ),
+        ),
         IconButton.filled(
           style: IconButton.styleFrom(
               backgroundColor: const Color(0xFF00A884),
