@@ -546,7 +546,7 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(width: 6),
             IconButton.filled(
                 style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xFF00A884),
+                    backgroundColor: const Color(0xFF1DAA61),
                     foregroundColor: Colors.white,
                     disabledBackgroundColor: dark
                         ? const Color(0xFF2A3942)
