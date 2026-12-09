@@ -1,6 +1,0 @@
-@@EDIT lib/chat_view.dart
-<<<<
-backgroundColor: const Color(0xFF00A884),
-====
-backgroundColor: const Color(0xFF1DAA61),
->>>>
