@@ -7,6 +7,7 @@ import 'chat.dart';
 import 'chat_bg.dart';
 import 'emoji_panel.dart';
 import 'chat_media.dart';
+import 'chat_voice.dart';
 
 const _cols =
     'id, sender_id, body, created_at, read_at, media_path, media_type, media_name, media_size';
@@ -33,6 +34,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final focus = FocusNode();
   bool showEmoji = false;
   bool hasText = false;
+  bool recording = false;
 
   @override
   void initState() {
@@ -226,6 +228,56 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> sendVoiceNote(String file, int secs) async {
+    final key = 'tmp${temp++}';
+    setState(() => byId[key] = {
+          'sender_id': supabase.auth.currentUser!.id,
+          'body': '🎤 Voice note',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+          'state': 'sending',
+          'photo': true,
+          'media_type': 'file',
+          'media_name': 'voice.m4a',
+          'media_size': secs
+        });
+    if (scroll.hasClients) scroll.jumpTo(0);
+    try {
+      final row = await sendVoice(widget.conversationId, file, secs, _cols);
+      if (mounted) {
+        setState(() {
+          byId.remove(key);
+          byId['${row['id']}'] = row;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => byId[key]!['state'] = 'failed');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 15),
+          content: Text('VOICE failed: $e')));
+    }
+  }
+
+  Widget voiceBubble(Map m, Color color, Widget status, bool tail) {
+    return Container(
+      margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+          color: color, borderRadius: BorderRadius.circular(10)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          VoicePlayer(
+              path: m['media_path'] as String?,
+              seconds: (m['media_size'] as num?)?.toInt() ?? 0),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(6, 3, 4, 1), child: status),
+        ],
+      ),
+    );
+  }
+
   Future<void> sendDoc() async {
     final f = await chooseDocument();
     if (f == null || !mounted) return;
@@ -364,9 +416,11 @@ class _ChatScreenState extends State<ChatScreen> {
     ]);
     Widget content;
     if (photo) {
-      content = m['media_type'] == 'file'
-          ? docBubble(m, color, status, tail)
-          : photoBubble(m, color, status, tail);
+      content = m['media_name'] == 'voice.m4a'
+          ? voiceBubble(m, color, status, tail)
+          : m['media_type'] == 'file'
+              ? docBubble(m, color, status, tail)
+              : photoBubble(m, color, status, tail);
     } else if (sticker) {
       content = Padding(
         padding: EdgeInsets.fromLTRB(12, tail ? 8 : 2, 12, 0),
@@ -436,6 +490,14 @@ class _ChatScreenState extends State<ChatScreen> {
     return SafeArea(
       top: false,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (recording)
+          VoiceRecorderBar(
+              onCancel: () => setState(() => recording = false),
+              onDone: (file, secs) {
+                setState(() => recording = false);
+                sendVoiceNote(file, secs);
+              })
+        else
         Padding(
           padding: const EdgeInsets.all(6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -491,8 +553,10 @@ class _ChatScreenState extends State<ChatScreen> {
                         : const Color(0xFFB0BEC5),
                     minimumSize: const Size(52, 52)),
                 tooltip: 'Send',
-                onPressed: hasText ? () => send() : null,
-                icon: const Icon(Icons.send)),
+                onPressed: hasText
+                    ? () => send()
+                    : () => setState(() => recording = true),
+                icon: Icon(hasText ? Icons.send : Icons.mic)),
           ]),
         ),
         if (showEmoji)
