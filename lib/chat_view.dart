@@ -226,6 +226,60 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> sendDoc() async {
+    final f = await chooseDocument();
+    if (f == null || !mounted) return;
+    final key = 'tmp${temp++}';
+    setState(() => byId[key] = {
+          'sender_id': supabase.auth.currentUser!.id,
+          'body': '📎 ${f.name}',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+          'state': 'sending',
+          'photo': true,
+          'media_type': 'file',
+          'media_name': f.name,
+          'media_size': f.size
+        });
+    if (scroll.hasClients) scroll.jumpTo(0);
+    try {
+      final row = await sendDocument(widget.conversationId, f, _cols);
+      if (mounted) {
+        setState(() {
+          byId.remove(key);
+          byId['${row['id']}'] = row;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => byId[key]!['state'] = 'failed');
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is String ? e : friendlyError(e))));
+    }
+  }
+
+  Widget docBubble(Map m, Color color, Widget status, bool tail) {
+    return Container(
+      margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
+      padding: const EdgeInsets.all(6),
+      constraints:
+          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
+      decoration: BoxDecoration(
+          color: color, borderRadius: BorderRadius.circular(10)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          DocTile(
+              name: (m['media_name'] as String?) ?? 'File',
+              size: m['media_size'] as int?,
+              path: m['media_path'] as String?),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(6, 3, 4, 1), child: status),
+        ],
+      ),
+    );
+  }
+
   void insertEmoji(String e) {
     final t = ctrl.text;
     final sel = ctrl.selection;
@@ -310,7 +364,9 @@ class _ChatScreenState extends State<ChatScreen> {
     ]);
     Widget content;
     if (photo) {
-      content = photoBubble(m, color, status, tail);
+      content = m['media_type'] == 'file'
+          ? docBubble(m, color, status, tail)
+          : photoBubble(m, color, status, tail);
     } else if (sticker) {
       content = Padding(
         padding: EdgeInsets.fromLTRB(12, tail ? 8 : 2, 12, 0),
@@ -410,6 +466,11 @@ class _ChatScreenState extends State<ChatScreen> {
                           contentPadding:
                               EdgeInsets.symmetric(vertical: 14)),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Document',
+                    icon: const Icon(Icons.attach_file),
+                    onPressed: sendDoc,
                   ),
                   IconButton(
                     tooltip: 'Photo',
