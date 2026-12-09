@@ -68,7 +68,7 @@ Future<Map<String, dynamic>> sendImage(
       .insert({
         'conversation_id': conversationId,
         'sender_id': me,
-        'body': '',
+        'body': '📷 photo',
         'media_path': path,
         'media_type': 'image',
         'media_name': f.name,
