@@ -225,6 +225,7 @@ class _InboxScreenState extends State<InboxScreen> {
             context,
             MaterialPageRoute(
                 builder: (_) =>
+              
                     ChatScreen(conversationId: c['id'], title: title)));
         load();
       },
