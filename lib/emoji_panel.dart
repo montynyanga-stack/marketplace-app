@@ -1,15 +1,5 @@
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:flutter/material.dart';
-
-const emojiList = [
-  '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '😉',
-  '😍', '🥰', '😘', '😋', '😜', '🤪', '😎', '🤩', '🥳', '😏', '😒', '😞',
-  '😔', '😟', '😕', '🙁', '😣', '😖', '😫', '😩', '😢', '😭', '😤', '😠',
-  '😡', '🤯', '😳', '😱', '😨', '😰', '🤗', '🤔', '🤭', '🤫', '😶', '😐',
-  '😬', '🙄', '😯', '😴', '🤤', '😷', '🤒', '🤕', '🤢', '🤮', '🥵', '🥶',
-  '👍', '👎', '👌', '✌️', '🤞', '🤝', '👏', '🙌', '🙏', '💪', '👋', '🤙',
-  '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '💔', '💯', '🔥', '✨', '🎉',
-  '✅', '❌', '⭐', '💰', '📱', '🛍️', '🚚', '📦', '🏠', '🍗', '🍔', '☕',
-];
 
 const stickerList = [
   '👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉',
@@ -22,17 +12,17 @@ class EmojiPanel extends StatelessWidget {
   final void Function(String) onSticker;
   const EmojiPanel({super.key, required this.onEmoji, required this.onSticker});
 
-  Widget grid(List<String> items, int cols, double size,
-      void Function(String) onTap) {
+  Widget stickers() {
     return GridView.builder(
       padding: const EdgeInsets.all(8),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols, mainAxisSpacing: 4, crossAxisSpacing: 4),
-      itemCount: items.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 4, mainAxisSpacing: 4, crossAxisSpacing: 4),
+      itemCount: stickerList.length,
       itemBuilder: (_, i) => InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => onTap(items[i]),
-        child: Center(child: Text(items[i], style: TextStyle(fontSize: size))),
+        onTap: () => onSticker(stickerList[i]),
+        child: Center(
+            child: Text(stickerList[i], style: const TextStyle(fontSize: 44))),
       ),
     );
   }
@@ -40,7 +30,7 @@ class EmojiPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 280,
+      height: 300,
       child: DefaultTabController(
         length: 2,
         child: Column(
@@ -52,8 +42,11 @@ class EmojiPanel extends StatelessWidget {
             Expanded(
               child: TabBarView(
                 children: [
-                  grid(emojiList, 8, 26, onEmoji),
-                  grid(stickerList, 4, 44, onSticker),
+                  EmojiPicker(
+                    onEmojiSelected: (category, emoji) => onEmoji(emoji.emoji),
+                    config: const Config(height: 240),
+                  ),
+                  stickers(),
                 ],
               ),
             ),

@@ -4,6 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'common.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:open_filex/open_filex.dart';
 
 final Map<String, String> _urlCache = {};
 
@@ -234,8 +237,28 @@ class DocTile extends StatelessWidget {
                 }
                 return;
               }
-              await launchUrl(Uri.parse(url),
-                  mode: LaunchMode.externalApplication);
+              if (kIsWeb) {
+                await launchUrl(Uri.parse(url),
+                    mode: LaunchMode.externalApplication);
+                return;
+              }
+              try {
+                final bytes =
+                    await supabase.storage.from('chat-media').download(path!);
+                final safe = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+                final f = File('${Directory.systemTemp.path}/$safe');
+                await f.writeAsBytes(bytes);
+                final r = await OpenFilex.open(f.path);
+                if (r.type != ResultType.done && context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(r.message)));
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Could not open the file: $e')));
+                }
+              }
             },
       child: Padding(
         padding: const EdgeInsets.all(6),

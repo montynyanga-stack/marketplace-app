@@ -256,8 +256,29 @@ class _VoicePlayerState extends State<VoicePlayer> {
               onPressed: widget.path == null ? null : toggle,
             ),
       SizedBox(
-          width: 110,
-          child: LinearProgressIndicator(value: frac.toDouble())),
+        width: 110,
+        height: 30,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (var i = 0; i < 28; i++)
+              Container(
+                width: 2.5,
+                height: 5 +
+                    ((i * 7 + 3) % 11) * 2.0 +
+                    ((playing && i % 2 == (pos.inMilliseconds ~/ 150) % 2)
+                        ? 4.0
+                        : 0.0),
+                decoration: BoxDecoration(
+                    color: (i / 28) <= frac
+                        ? const Color(0xFF00A884)
+                        : Colors.grey,
+                    borderRadius: BorderRadius.circular(2)),
+              ),
+          ],
+        ),
+      ),
       const SizedBox(width: 8),
       Text(_fmt(playing || pos > Duration.zero ? pos.inSeconds : widget.seconds),
           style: const TextStyle(fontSize: 12)),
