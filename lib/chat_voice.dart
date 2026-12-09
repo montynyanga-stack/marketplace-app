@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'chat_media.dart';
 
 const _green = Color(0xFF1DAA61);
+const _blue = Color(0xFF34B7F1);
 
 Future<Map<String, dynamic>> sendVoice(
     String conversationId, String file, int secs, String cols) async {
@@ -170,7 +172,9 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
 class VoicePlayer extends StatefulWidget {
   final String? path;
   final int seconds;
-  const VoicePlayer({super.key, this.path, required this.seconds});
+  final String who;
+  const VoicePlayer(
+      {super.key, this.path, required this.seconds, this.who = '?'});
   @override
   State<VoicePlayer> createState() => _VoicePlayerState();
 }
@@ -178,9 +182,40 @@ class VoicePlayer extends StatefulWidget {
 class _VoicePlayerState extends State<VoicePlayer> {
   AudioPlayer? player;
   UrlSource? src;
-  bool playing = false, loading = false, completed = false;
+  bool playing = false, loading = false, completed = false, played = false;
   Duration pos = Duration.zero;
   final List<StreamSubscription> subs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadPlayed();
+  }
+
+  Future<void> loadPlayed() async {
+    try {
+      final p = widget.path;
+      if (p == null) return;
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('played_voice') ?? [];
+      if (list.contains(p) && mounted) setState(() => played = true);
+    } catch (_) {}
+  }
+
+  Future<void> markPlayed() async {
+    if (played) return;
+    if (mounted) setState(() => played = true);
+    try {
+      final p = widget.path;
+      if (p == null) return;
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('played_voice') ?? [];
+      if (!list.contains(p)) {
+        list.add(p);
+        await prefs.setStringList('played_voice', list);
+      }
+    } catch (_) {}
+  }
 
   Future<void> toggle() async {
     final p = widget.path;
@@ -219,10 +254,12 @@ class _VoicePlayerState extends State<VoicePlayer> {
           });
         }
       }));
+      markPlayed();
       await pl.play(src!);
       if (mounted) setState(() => loading = false);
       return;
     }
+    markPlayed();
     if (playing) {
       await player!.pause();
     } else if (completed) {
@@ -241,6 +278,33 @@ class _VoicePlayerState extends State<VoicePlayer> {
     super.dispose();
   }
 
+  Widget face() {
+    final letter =
+        widget.who.trim().isEmpty ? '?' : widget.who.trim()[0].toUpperCase();
+    return SizedBox(
+      width: 50,
+      height: 46,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(
+          left: 0,
+          top: 0,
+          child: CircleAvatar(
+            radius: 21,
+            backgroundColor: const Color(0xFFF3D9BC),
+            child: Text(letter,
+                style: const TextStyle(
+                    fontSize: 18, color: Color(0xFF6B3A1E))),
+          ),
+        ),
+        const Positioned(
+          right: 0,
+          bottom: 0,
+          child: Icon(Icons.mic, size: 22, color: _blue),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final total = widget.seconds <= 0 ? 1 : widget.seconds;
@@ -248,58 +312,75 @@ class _VoicePlayerState extends State<VoicePlayer> {
         (pos.inMilliseconds / (total * 1000)).clamp(0.0, 1.0).toDouble();
     const w = 140.0;
     const ball = 12.0;
-    final shown = (playing || pos > Duration.zero) ? pos.inSeconds : widget.seconds;
+    final ballColor = played ? _blue : _green;
+    final shown =
+        (playing || pos > Duration.zero) ? pos.inSeconds : widget.seconds;
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      loading
-          ? const SizedBox(
-              width: 48,
-              height: 48,
-              child: Padding(
-                  padding: EdgeInsets.all(14),
-                  child: CircularProgressIndicator(strokeWidth: 2)))
-          : IconButton(
-              icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 32),
-              onPressed: widget.path == null ? null : toggle,
-            ),
+      face(),
+      const SizedBox(width: 2),
       Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: w,
-            height: 28,
-            child: Stack(
-              alignment: Alignment.centerLeft,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < 34; i++)
-                      Container(
-                        width: 2.5,
-                        height: 6 + ((i * 7 + 3) % 11) * 1.8,
-                        decoration: BoxDecoration(
-                            color: (i / 34) < frac
-                                ? _green
-                                : Colors.grey.shade400,
-                            borderRadius: BorderRadius.circular(2)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 38,
+                height: 36,
+                child: loading
+                    ? const Padding(
+                        padding: EdgeInsets.all(9),
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: Icon(playing ? Icons.pause : Icons.play_arrow,
+                            size: 32),
+                        onPressed: widget.path == null ? null : toggle,
                       ),
+              ),
+              SizedBox(
+                width: w,
+                height: 36,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < 34; i++)
+                          Container(
+                            width: 2.5,
+                            height: 6 + ((i * 7 + 3) % 11) * 1.8,
+                            decoration: BoxDecoration(
+                                color: (i / 34) < frac
+                                    ? ballColor
+                                    : Colors.grey.shade400,
+                                borderRadius: BorderRadius.circular(2)),
+                          ),
+                      ],
+                    ),
+                    Positioned(
+                      left: frac * (w - ball),
+                      child: Container(
+                        width: ball,
+                        height: ball,
+                        decoration: BoxDecoration(
+                            color: ballColor, shape: BoxShape.circle),
+                      ),
+                    ),
                   ],
                 ),
-                Positioned(
-                  left: frac * (w - ball),
-                  child: Container(
-                    width: ball,
-                    height: ball,
-                    decoration: const BoxDecoration(
-                        color: _green, shape: BoxShape.circle),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Text(_fmt(shown), style: const TextStyle(fontSize: 12)),
+          Padding(
+            padding: const EdgeInsets.only(left: 40),
+            child: Text(_fmt(shown), style: const TextStyle(fontSize: 12)),
+          ),
         ],
       ),
       const SizedBox(width: 6),

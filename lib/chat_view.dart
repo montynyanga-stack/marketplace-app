@@ -270,7 +270,10 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           VoicePlayer(
               path: m['media_path'] as String?,
-              seconds: (m['media_size'] as num?)?.toInt() ?? 0),
+              seconds: (m['media_size'] as num?)?.toInt() ?? 0,
+              who: m['sender_id'] == supabase.auth.currentUser!.id
+                  ? 'Me'
+                  : name),
           Padding(
               padding: const EdgeInsets.fromLTRB(6, 3, 4, 1), child: status),
         ],
