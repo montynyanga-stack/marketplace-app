@@ -41,6 +41,22 @@ jobs:
               if (state.executed) fixSdk() else afterEvaluate { fixSdk() }
           }
           EOF
+      # --- SAVANNA NAME + ICON (new) ---
+      - run: sed -i 's/android:label="[^"]*"/android:label="Savanna"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub add dev:flutter_launcher_icons:^0.14.1
+      - run: |
+          cat > flutter_launcher_icons.yaml <<'EOF'
+          flutter_launcher_icons:
+            android: true
+            ios: false
+            image_path: "savanna-icon.png"
+            adaptive_icon_background: "#120903"
+            adaptive_icon_foreground: "savanna-icon-foreground.png"
+            adaptive_icon_foreground_inset: 0
+            min_sdk_android: 24
+          EOF
+      - run: dart run flutter_launcher_icons -f flutter_launcher_icons.yaml
+      # --- END SAVANNA ---
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi
       - uses: softprops/action-gh-release@v2
