@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'home_tab.dart';
+import 'discover_feed.dart';
 import 'account.dart';
 import 'chat.dart';
 import 'listings.dart';
@@ -59,7 +60,7 @@ class _HomeShellState extends State<HomeShell> {
   void pick(int i) {
     setState(() {
       tab = i;
-      if (i == 2) inboxKey++;
+      if (i == 1) inboxKey++;
     });
     loadUnread();
   }
@@ -71,9 +72,9 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: tab,
         children: [
-          const HomeTab(),
-          FavouritesTab(active: tab == 1),
+          const DiscoverFeed(),
           InboxScreen(key: ValueKey(inboxKey)),
+          FavouritesTab(active: tab == 2),
           const AccountTab(),
         ],
       ),
@@ -98,18 +99,19 @@ class _HomeShellState extends State<HomeShell> {
           children: [
             Expanded(
               child: _NavItem(
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home,
-                label: 'Home',
+                icon: Icons.explore_outlined,
+                selectedIcon: Icons.explore,
+                label: 'Discover',
                 selected: tab == 0,
                 onTap: () => pick(0),
               ),
             ),
             Expanded(
               child: _NavItem(
-                icon: Icons.favorite_border,
-                selectedIcon: Icons.favorite,
-                label: 'Favourites',
+                icon: Icons.chat_bubble_outline,
+                selectedIcon: Icons.chat_bubble,
+                label: 'Messages',
+                badge: unread,
                 selected: tab == 1,
                 onTap: () => pick(1),
               ),
@@ -128,10 +130,9 @@ class _HomeShellState extends State<HomeShell> {
             ),
             Expanded(
               child: _NavItem(
-                icon: Icons.chat_bubble_outline,
-                selectedIcon: Icons.chat_bubble,
-                label: 'Messages',
-                badge: unread,
+                icon: Icons.favorite_border,
+                selectedIcon: Icons.favorite,
+                label: 'Favourites',
                 selected: tab == 2,
                 onTap: () => pick(2),
               ),
