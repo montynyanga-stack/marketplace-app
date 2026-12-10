@@ -1,0 +1,39 @@
+@@EDIT lib/chat_voice.dart
+<<<<
+import 'chat_media.dart';
+====
+import 'chat_media.dart';
+import 'chat.dart';
+>>>>
+<<<<
+  final String who;
+  const VoicePlayer(
+      {super.key, this.path, required this.seconds, this.who = '?'});
+====
+  final String who;
+  final String? uid;
+  const VoicePlayer(
+      {super.key,
+      this.path,
+      required this.seconds,
+      this.who = '?',
+      this.uid});
+>>>>
+<<<<
+            radius: 21,
+            backgroundColor: const Color(0xFFF3D9BC),
+            child: Text(letter,
+                style: const TextStyle(
+                    fontSize: 18, color: Color(0xFF6B3A1E))),
+====
+            radius: 21,
+            backgroundColor: const Color(0xFFF3D9BC),
+            backgroundImage: photoOf(widget.uid) == null
+                ? null
+                : NetworkImage(photoOf(widget.uid)!),
+            child: photoOf(widget.uid) != null
+                ? null
+                : Text(letter,
+                    style: const TextStyle(
+                        fontSize: 18, color: Color(0xFF6B3A1E))),
+>>>>
