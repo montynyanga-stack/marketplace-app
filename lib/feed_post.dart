@@ -1,4 +1,3 @@
-@@FILE lib/feed_post.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
