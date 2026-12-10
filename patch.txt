@@ -1,8 +1,0 @@
-@@EDIT lib/chat_view.dart
-<<<<
-final rid = retryKey == null ? replyTo?['id'] : byId[retryKey]!['reply_to'];
-====
-final rid = retryKey == null
-        ? (replyTo == null ? null : replyTo!['id'])
-        : byId[retryKey]!['reply_to'];
->>>>

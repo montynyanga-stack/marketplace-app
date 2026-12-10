@@ -168,7 +168,9 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty) return;
     final key = retryKey ?? 'tmp${temp++}';
     final me = supabase.auth.currentUser!.id;
-    final rid = retryKey == null ? replyTo?['id'] : byId[retryKey]!['reply_to'];
+    final rid = retryKey == null
+        ? (replyTo == null ? null : replyTo!['id'])
+        : byId[retryKey]!['reply_to'];
     if (retryKey == null && sticker == null) ctrl.clear();
     setState(() {
       byId[key] = {
