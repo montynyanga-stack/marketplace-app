@@ -1,0 +1,468 @@
+@@FILE lib/edit_profile.dart
+import 'package:flutter/material.dart';
+import 'common.dart';
+
+class EditProfileScreen extends StatefulWidget {
+  const EditProfileScreen({super.key});
+
+  @override
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
+}
+
+class _EditProfileScreenState extends State<EditProfileScreen> {
+  final nameCtrl = TextEditingController();
+  final bizCtrl = TextEditingController();
+  final bioCtrl = TextEditingController();
+  List<Map<String, dynamic>> locs = [];
+  String? locId;
+  bool loading = true;
+  bool busy = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  @override
+  void dispose() {
+    nameCtrl.dispose();
+    bizCtrl.dispose();
+    bioCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    try {
+      final uid = supabase.auth.currentUser!.id;
+      final row = await supabase
+          .from('profiles')
+          .select('full_name, bio, business_name, location_id')
+          .eq('id', uid)
+          .maybeSingle();
+      final l = await supabase
+          .from('locations')
+          .select('id, name')
+          .eq('is_active', true)
+          .order('name');
+      locs = List<Map<String, dynamic>>.from(l);
+      nameCtrl.text = (row?['full_name'] as String?) ?? '';
+      bizCtrl.text = (row?['business_name'] as String?) ?? '';
+      bioCtrl.text = (row?['bio'] as String?) ?? '';
+      final lid = row?['location_id'] as String?;
+      if (lid != null && locs.any((x) => x['id'] == lid)) locId = lid;
+    } catch (e) {
+      error = 'Could not load: $e';
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> save() async {
+    final name = nameCtrl.text.trim();
+    if (name.length < 2) {
+      setState(() => error = 'Enter your name (2+ characters).');
+      return;
+    }
+    if (bioCtrl.text.trim().length > 300) {
+      setState(() => error = 'About you is too long (max 300).');
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await supabase.rpc('update_profile', params: {
+        'p_full_name': name,
+        'p_bio': bioCtrl.text.trim(),
+        'p_business_name': bizCtrl.text.trim(),
+        'p_location_id': locId,
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Saved')));
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = 'Could not save: $e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit profile')),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const Text(
+                    'Sellers: add a business name and a short description so buyers can trust you.'),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: nameCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                      labelText: 'Your name', border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: bizCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                      labelText: 'Business name (optional)',
+                      border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: locId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                      labelText: 'Area', border: OutlineInputBorder()),
+                  items: [
+                    for (final x in locs)
+                      DropdownMenuItem(
+                          value: x['id'] as String,
+                          child: Text(x['name'] as String)),
+                  ],
+                  onChanged: (v) => setState(() => locId = v),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: bioCtrl,
+                  maxLines: 4,
+                  maxLength: 300,
+                  decoration: const InputDecoration(
+                      labelText: 'About you',
+                      alignLabelWithHint: true,
+                      border: OutlineInputBorder()),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(error!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error)),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: busy ? null : save,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(busy ? 'Saving...' : 'Save'),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+@@FILE lib/account.dart
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'common.dart';
+import 'theme.dart';
+import 'my_listings.dart';
+import 'chat.dart';
+import 'edit_contact.dart';
+import 'edit_profile.dart';
+import 'blocked.dart';
+import 'chat_media.dart';
+
+class AccountTab extends StatefulWidget {
+  const AccountTab({super.key});
+
+  @override
+  State<AccountTab> createState() => _AccountTabState();
+}
+
+class _AccountTabState extends State<AccountTab> {
+  String name = '';
+  String email = '';
+  String business = '';
+  String? avatarPath;
+  bool savingPhoto = false;
+
+  String? get avatarUrl => (avatarPath == null || avatarPath!.isEmpty)
+      ? null
+      : supabase.storage.from('avatars').getPublicUrl(avatarPath!);
+
+  @override
+  void initState() {
+    super.initState();
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async {
+    try {
+      final user = supabase.auth.currentUser!;
+      final row = await supabase
+          .from('profiles')
+          .select('full_name, avatar_path, business_name')
+          .eq('id', user.id)
+          .maybeSingle();
+      if (mounted) {
+        setState(() {
+          name = (row?['full_name'] as String?) ?? 'My account';
+          business = (row?['business_name'] as String?) ?? '';
+          avatarPath = row?['avatar_path'] as String?;
+          email = user.email ?? '';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => name = 'My account');
+    }
+  }
+
+  Future<void> changePhoto() async {
+    final f = await chooseImage(context);
+    if (f == null || !mounted) return;
+    setState(() => savingPhoto = true);
+    try {
+      final bytes = await f.readAsBytes();
+      final me = supabase.auth.currentUser!.id;
+      final png = f.name.toLowerCase().endsWith('.png');
+      final path =
+          '$me/${DateTime.now().millisecondsSinceEpoch}.${png ? 'png' : 'jpg'}';
+      await supabase.storage.from('avatars').uploadBinary(
+            path,
+            bytes,
+            fileOptions:
+                FileOptions(contentType: png ? 'image/png' : 'image/jpeg'),
+          );
+      await supabase.rpc('set_avatar', params: {'p_path': path});
+      if (mounted) setState(() => avatarPath = path);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            duration: const Duration(seconds: 15),
+            content: Text('PHOTO failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => savingPhoto = false);
+    }
+  }
+
+  void openAppearance() {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: ValueListenableBuilder<ThemeMode>(
+            valueListenable: themeNotifier,
+            builder: (context, mode, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Appearance',
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<ThemeMode>(
+                    segments: const [
+                      ButtonSegment(
+                          value: ThemeMode.light,
+                          icon: Icon(Icons.light_mode),
+                          label: Text('Light')),
+                      ButtonSegment(
+                          value: ThemeMode.dark,
+                          icon: Icon(Icons.dark_mode),
+                          label: Text('Dark')),
+                      ButtonSegment(
+                          value: ThemeMode.system,
+                          icon: Icon(Icons.phone_android),
+                          label: Text('System')),
+                    ],
+                    selected: {mode},
+                    onSelectionChanged: (s) => setTheme(s.first),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text('System follows your phone setting.',
+                    style: TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void go(Widget screen) => Navigator.push(
+          context, MaterialPageRoute(builder: (_) => screen))
+      .then((_) => loadProfile());
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        Container(
+          padding: EdgeInsets.fromLTRB(
+              20, MediaQuery.of(context).padding.top + 12, 12, 40),
+          decoration: BoxDecoration(
+            color: cs.primaryContainer,
+            borderRadius: const BorderRadius.only(
+              bottomLeft: Radius.elliptical(300, 50),
+              bottomRight: Radius.elliptical(300, 50),
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Account',
+                      style:
+                          TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                  IconButton(
+                    icon: const Icon(Icons.settings, size: 28),
+                    tooltip: 'Appearance',
+                    onPressed: openAppearance,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: changePhoto,
+                child: Stack(children: [
+                  CircleAvatar(
+                    radius: 48,
+                    backgroundColor: cs.surface,
+                    backgroundImage:
+                        avatarUrl == null ? null : NetworkImage(avatarUrl!),
+                    child: savingPhoto
+                        ? const CircularProgressIndicator(strokeWidth: 2)
+                        : (avatarUrl == null
+                            ? Icon(Icons.person, size: 56, color: cs.primary)
+                            : null),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: cs.primary,
+                      child: Icon(Icons.camera_alt,
+                          size: 16, color: cs.onPrimary),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Text(name,
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.bold)),
+              if (business.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(business, style: const TextStyle(fontSize: 15)),
+              ],
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.mail_outline, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                      child: Text(email, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _MenuTile(
+            icon: Icons.storefront_outlined,
+            label: 'My Listings',
+            onTap: () => go(const MyListingsScreen())),
+        _MenuTile(
+            icon: Icons.chat_bubble_outline,
+            label: 'Messages',
+            onTap: () => go(const InboxScreen())),
+        _MenuTile(
+            icon: Icons.badge_outlined,
+            label: 'Edit Profile',
+            onTap: () => go(const EditProfileScreen())),
+        _MenuTile(
+            icon: Icons.call_outlined,
+            label: 'Edit Contact',
+            onTap: () => go(const EditContactScreen())),
+        _MenuTile(
+            icon: Icons.block,
+            label: 'Blocked sellers',
+            onTap: () => go(const BlockedScreen())),
+        _MenuTile(
+            icon: Icons.logout,
+            label: 'Log Out',
+            color: Colors.red,
+            onTap: () => supabase.auth.signOut()),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+  const _MenuTile(
+      {required this.icon,
+      required this.label,
+      required this.onTap,
+      this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final c = color ?? cs.onSurface;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      child: Material(
+        color: cs.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: cs.outlineVariant)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: color == null
+                        ? cs.primaryContainer
+                        : Colors.red.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: color ?? cs.primary),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                    child: Text(label,
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: c))),
+                Icon(Icons.chevron_right, color: c),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
