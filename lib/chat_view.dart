@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,9 +7,10 @@ import 'chat_bg.dart';
 import 'emoji_panel.dart';
 import 'chat_media.dart';
 import 'chat_voice.dart';
+import 'chat_actions.dart';
 
 const _cols =
-    'id, sender_id, body, created_at, read_at, media_path, media_type, media_name, media_size';
+    'id, sender_id, body, created_at, read_at, media_path, media_type, media_name, media_size, reply_to, deleted_at';
 
 class ChatScreen extends StatefulWidget {
   final String conversationId;
@@ -35,6 +35,8 @@ class _ChatScreenState extends State<ChatScreen> {
   bool showEmoji = false;
   bool hasText = false;
   bool recording = false;
+  String? selected;
+  Map<String, dynamic>? replyTo;
 
   @override
   void initState() {
@@ -166,13 +168,18 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty) return;
     final key = retryKey ?? 'tmp${temp++}';
     final me = supabase.auth.currentUser!.id;
+    final rid = retryKey == null ? replyTo?['id'] : byId[retryKey]!['reply_to'];
     if (retryKey == null && sticker == null) ctrl.clear();
-    setState(() => byId[key] = {
-          'sender_id': me,
-          'body': text,
-          'created_at': DateTime.now().toUtc().toIso8601String(),
-          'state': 'sending'
-        });
+    setState(() {
+      byId[key] = {
+        'sender_id': me,
+        'body': text,
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+        'reply_to': rid,
+        'state': 'sending'
+      };
+      if (retryKey == null) replyTo = null;
+    });
     if (scroll.hasClients) scroll.jumpTo(0);
     try {
       final row = await supabase
@@ -180,7 +187,8 @@ class _ChatScreenState extends State<ChatScreen> {
           .insert({
             'conversation_id': widget.conversationId,
             'sender_id': me,
-            'body': text
+            'body': text,
+            if (rid != null) 'reply_to': rid,
           })
           .select(_cols)
           .single();
@@ -221,64 +229,10 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => byId[key]!['state'] = 'failed');
-      ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(
-              duration: const Duration(seconds: 15),
-              content: Text(e.toString())));
-    }
-  }
-
-  Future<void> sendVoiceNote(String file, int secs) async {
-    final key = 'tmp${temp++}';
-    setState(() => byId[key] = {
-          'sender_id': supabase.auth.currentUser!.id,
-          'body': '🎤 Voice note',
-          'created_at': DateTime.now().toUtc().toIso8601String(),
-          'state': 'sending',
-          'photo': true,
-          'media_type': 'file',
-          'media_name': 'voice.m4a',
-          'media_size': secs
-        });
-    if (scroll.hasClients) scroll.jumpTo(0);
-    try {
-      final row = await sendVoice(widget.conversationId, file, secs, _cols);
-      if (mounted) {
-        setState(() {
-          byId.remove(key);
-          byId['${row['id']}'] = row;
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => byId[key]!['state'] = 'failed');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 15),
-          content: Text('VOICE failed: $e')));
+          content: Text(e.toString())));
     }
-  }
-
-  Widget voiceBubble(Map m, Color color, Widget status, bool tail) {
-    return Container(
-      margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          VoicePlayer(
-              path: m['media_path'] as String?,
-              seconds: (m['media_size'] as num?)?.toInt() ?? 0,
-              who: m['sender_id'] == supabase.auth.currentUser!.id
-                  ? 'Me'
-                  : name),
-          Padding(
-              padding: const EdgeInsets.fromLTRB(6, 3, 4, 1), child: status),
-        ],
-      ),
-    );
   }
 
   Future<void> sendDoc() async {
@@ -312,355 +266,32 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Widget docBubble(Map m, Color color, Widget status, bool tail) {
-    return Container(
-      margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
-      padding: const EdgeInsets.all(6),
-      constraints:
-          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
-      decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          DocTile(
-              name: (m['media_name'] as String?) ?? 'File',
-              size: m['media_size'] as int?,
-              path: m['media_path'] as String?),
-          Padding(
-              padding: const EdgeInsets.fromLTRB(6, 3, 4, 1), child: status),
-        ],
-      ),
-    );
-  }
-
-  void insertEmoji(String e) {
-    final t = ctrl.text;
-    final sel = ctrl.selection;
-    final start = sel.isValid ? sel.start : t.length;
-    final end = sel.isValid ? sel.end : t.length;
-    ctrl.value = TextEditingValue(
-      text: t.replaceRange(start, end, e),
-      selection: TextSelection.collapsed(offset: start + e.length),
-    );
-  }
-
-  void toggleEmoji() {
-    if (showEmoji) {
-      focus.requestFocus();
-      setState(() => showEmoji = false);
-    } else {
-      focus.unfocus();
-      setState(() => showEmoji = true);
+  Future<void> sendVoiceNote(String file, int secs) async {
+    final key = 'tmp${temp++}';
+    setState(() => byId[key] = {
+          'sender_id': supabase.auth.currentUser!.id,
+          'body': '🎤 Voice note',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+          'state': 'sending',
+          'photo': true,
+          'media_type': 'file',
+          'media_name': 'voice.m4a',
+          'media_size': secs
+        });
+    if (scroll.hasClients) scroll.jumpTo(0);
+    try {
+      final row = await sendVoice(widget.conversationId, file, secs, _cols);
+      if (mounted) {
+        setState(() {
+          byId.remove(key);
+          byId['${row['id']}'] = row;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => byId[key]!['state'] = 'failed');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 15),
+          content: Text('VOICE failed: $e')));
     }
   }
-
-  Widget photoBubble(Map m, Color color, Widget status, bool tail) {
-    final path = m['media_path'] as String?;
-    return Container(
-      margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (path != null)
-            ChatImage(path: path)
-          else
-            SizedBox(
-              width: 220,
-              height: 220,
-              child: Center(
-                child: m['state'] == 'failed'
-                    ? const Icon(Icons.error_outline,
-                        size: 40, color: Colors.red)
-                    : const CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          Padding(
-              padding: const EdgeInsets.fromLTRB(6, 3, 4, 1), child: status),
-        ],
-      ),
-    );
-  }
-
-  Widget bubble(String key, Map m, bool tail, bool dark) {
-    final mine = m['sender_id'] == supabase.auth.currentUser!.id;
-    final state = m['state'];
-    final body = m['body'] as String;
-    final photo = m['photo'] == true || m['media_path'] != null;
-    final sticker = !photo && emojiOnly(body);
-    final color = mine
-        ? (dark ? const Color(0xFF005C4B) : const Color(0xFFD9FDD3))
-        : (dark ? const Color(0xFF202C33) : Colors.white);
-    final meta = dark ? const Color(0xFF8696A0) : const Color(0xFF667781);
-    final read = state == null && m['read_at'] != null;
-    final status = Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(
-          state == 'failed'
-              ? (photo ? 'Tap to remove' : 'Tap to retry')
-              : clock(at(m)),
-          style: TextStyle(
-              fontSize: 11, color: state == 'failed' ? Colors.red : meta)),
-      if (mine) ...[
-        const SizedBox(width: 3),
-        Icon(
-            state == null
-                ? (read ? Icons.done_all : Icons.check)
-                : state == 'sending'
-                    ? Icons.schedule
-                    : Icons.error_outline,
-            color: state == 'failed' ? Colors.red : (read ? tickBlue : meta),
-            size: 16),
-      ],
-    ]);
-    Widget content;
-    if (photo) {
-      content = m['media_name'] == 'voice.m4a'
-          ? voiceBubble(m, color, status, tail)
-          : m['media_type'] == 'file'
-              ? docBubble(m, color, status, tail)
-              : photoBubble(m, color, status, tail);
-    } else if (sticker) {
-      content = Padding(
-        padding: EdgeInsets.fromLTRB(12, tail ? 8 : 2, 12, 0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment:
-              mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            Text(body, style: const TextStyle(fontSize: 54)),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                  color: color.withOpacity(0.85),
-                  borderRadius: BorderRadius.circular(10)),
-              child: status,
-            ),
-          ],
-        ),
-      );
-    } else {
-      content = Container(
-        margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
-        padding: const EdgeInsets.fromLTRB(14, 8, 10, 5),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
-        decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(18).copyWith(
-                topLeft: !mine && tail ? Radius.zero : null,
-                topRight: mine && tail ? Radius.zero : null)),
-        child: Wrap(
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          spacing: 8,
-          children: [
-            Text(body, style: const TextStyle(fontSize: 16)),
-            status,
-          ],
-        ),
-      );
-    }
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: GestureDetector(
-        onTap: state == 'failed'
-            ? () {
-                if (photo) {
-                  setState(() => byId.remove(key));
-                } else {
-                  send(key);
-                }
-              }
-            : null,
-        onLongPress: () {
-          if (body.isEmpty) return;
-          Clipboard.setData(ClipboardData(text: body));
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Copied')));
-        },
-        child: content,
-      ),
-    );
-  }
-
-  Widget inputBar(bool dark) {
-    final fill = dark ? const Color(0xFF202C33) : Colors.white;
-    return SafeArea(
-      top: false,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (recording)
-          VoiceRecorderBar(
-              onCancel: () => setState(() => recording = false),
-              onDone: (file, secs) {
-                setState(() => recording = false);
-                sendVoiceNote(file, secs);
-              })
-        else
-        Padding(
-          padding: const EdgeInsets.all(6),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                    color: fill, borderRadius: BorderRadius.circular(26)),
-                child:
-                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  IconButton(
-                    tooltip: 'Emoji and stickers',
-                    icon: Icon(showEmoji
-                        ? Icons.keyboard_outlined
-                        : Icons.emoji_emotions_outlined),
-                    onPressed: toggleEmoji,
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: ctrl,
-                      focusNode: focus,
-                      minLines: 1,
-                      maxLines: 5,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                          hintText: 'Message',
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding:
-                              EdgeInsets.symmetric(vertical: 14)),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Document',
-                    icon: const Icon(Icons.attach_file),
-                    onPressed: sendDoc,
-                  ),
-                  IconButton(
-                    tooltip: 'Photo',
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    onPressed: sendPhoto,
-                  ),
-                  const SizedBox(width: 4),
-                ]),
-              ),
-            ),
-            const SizedBox(width: 6),
-            IconButton.filled(
-                style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xFF1DAA61),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: dark
-                        ? const Color(0xFF2A3942)
-                        : const Color(0xFFB0BEC5),
-                    minimumSize: const Size(52, 52)),
-                tooltip: 'Send',
-                onPressed: hasText
-                    ? () => send()
-                    : () => setState(() => recording = true),
-                icon: Icon(hasText ? Icons.send : Icons.mic)),
-          ]),
-        ),
-        if (showEmoji)
-          EmojiPanel(
-            onEmoji: insertEmoji,
-            onSticker: (s) => send(null, s),
-          ),
-      ]),
-    );
-  }
-
-  Widget messageList(bool dark) {
-    if (loading) return const Center(child: CircularProgressIndicator());
-    if (error != null) {
-      return Center(
-        child: TextButton(
-          onPressed: () {
-            setState(() => error = null);
-            load();
-          },
-          child: Text(error!),
-        ),
-      );
-    }
-    final keys = byId.keys.toList()
-      ..sort((a, b) => at(byId[b]!).compareTo(at(byId[a]!)));
-    if (keys.isEmpty) {
-      return const Center(child: Text('No messages yet. Say hi!'));
-    }
-    return ListView.builder(
-      controller: scroll,
-      reverse: true,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: keys.length,
-      itemBuilder: (_, i) {
-        final m = byId[keys[i]]!;
-        final older = i + 1 < keys.length ? byId[keys[i + 1]] : null;
-        final newDay = older == null || day(at(older)) != day(at(m));
-        final tail = older == null ||
-            newDay ||
-            older['sender_id'] != m['sender_id'];
-        return Column(children: [
-          if (newDay)
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                  color: dark
-                      ? const Color(0xFF182229)
-                      : Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(8)),
-              child: Text(day(at(m)), style: const TextStyle(fontSize: 12)),
-            ),
-          bubble(keys[i], m, tail, dark),
-        ]);
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Row(children: [
-          avatar(name),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16)),
-                Text(listing,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12)),
-              ],
-            ),
-          ),
-        ]),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'bg') showBgPicker(context);
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'bg', child: Text('Chat background')),
-            ],
-          ),
-        ],
-      ),
-      body: ChatBackground(
-        child: Column(children: [
-          Expanded(child: messageList(dark)),
-          inputBar(dark),
-        ]),
-      ),
-    );
-  }
-}
