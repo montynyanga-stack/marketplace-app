@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'theme.dart';
 import 'my_listings.dart';
 import 'chat.dart';
 import 'edit_contact.dart';
+import 'edit_profile.dart';
 import 'blocked.dart';
+import 'chat_media.dart';
 
 class AccountTab extends StatefulWidget {
   const AccountTab({super.key});
@@ -16,6 +19,13 @@ class AccountTab extends StatefulWidget {
 class _AccountTabState extends State<AccountTab> {
   String name = '';
   String email = '';
+  String business = '';
+  String? avatarPath;
+  bool savingPhoto = false;
+
+  String? get avatarUrl => (avatarPath == null || avatarPath!.isEmpty)
+      ? null
+      : supabase.storage.from('avatars').getPublicUrl(avatarPath!);
 
   @override
   void initState() {
@@ -28,17 +38,48 @@ class _AccountTabState extends State<AccountTab> {
       final user = supabase.auth.currentUser!;
       final row = await supabase
           .from('profiles')
-          .select('full_name')
+          .select('full_name, avatar_path, business_name')
           .eq('id', user.id)
           .maybeSingle();
       if (mounted) {
         setState(() {
           name = (row?['full_name'] as String?) ?? 'My account';
+          business = (row?['business_name'] as String?) ?? '';
+          avatarPath = row?['avatar_path'] as String?;
           email = user.email ?? '';
         });
       }
     } catch (e) {
       if (mounted) setState(() => name = 'My account');
+    }
+  }
+
+  Future<void> changePhoto() async {
+    final f = await chooseImage(context);
+    if (f == null || !mounted) return;
+    setState(() => savingPhoto = true);
+    try {
+      final bytes = await f.readAsBytes();
+      final me = supabase.auth.currentUser!.id;
+      final png = f.name.toLowerCase().endsWith('.png');
+      final path =
+          '$me/${DateTime.now().millisecondsSinceEpoch}.${png ? 'png' : 'jpg'}';
+      await supabase.storage.from('avatars').uploadBinary(
+            path,
+            bytes,
+            fileOptions:
+                FileOptions(contentType: png ? 'image/png' : 'image/jpeg'),
+          );
+      await supabase.rpc('set_avatar', params: {'p_path': path});
+      if (mounted) setState(() => avatarPath = path);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            duration: const Duration(seconds: 15),
+            content: Text('PHOTO failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => savingPhoto = false);
     }
   }
 
@@ -90,8 +131,9 @@ class _AccountTabState extends State<AccountTab> {
     );
   }
 
-  void go(Widget screen) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  void go(Widget screen) => Navigator.push(
+          context, MaterialPageRoute(builder: (_) => screen))
+      .then((_) => loadProfile());
 
   @override
   Widget build(BuildContext context) {
@@ -125,15 +167,40 @@ class _AccountTabState extends State<AccountTab> {
                 ],
               ),
               const SizedBox(height: 12),
-              CircleAvatar(
-                radius: 48,
-                backgroundColor: cs.surface,
-                child: Icon(Icons.person, size: 56, color: cs.primary),
+              GestureDetector(
+                onTap: changePhoto,
+                child: Stack(children: [
+                  CircleAvatar(
+                    radius: 48,
+                    backgroundColor: cs.surface,
+                    backgroundImage:
+                        avatarUrl == null ? null : NetworkImage(avatarUrl!),
+                    child: savingPhoto
+                        ? const CircularProgressIndicator(strokeWidth: 2)
+                        : (avatarUrl == null
+                            ? Icon(Icons.person, size: 56, color: cs.primary)
+                            : null),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: cs.primary,
+                      child: Icon(Icons.camera_alt,
+                          size: 16, color: cs.onPrimary),
+                    ),
+                  ),
+                ]),
               ),
               const SizedBox(height: 12),
               Text(name,
                   style: const TextStyle(
                       fontSize: 22, fontWeight: FontWeight.bold)),
+              if (business.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(business, style: const TextStyle(fontSize: 15)),
+              ],
               const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -156,6 +223,10 @@ class _AccountTabState extends State<AccountTab> {
             icon: Icons.chat_bubble_outline,
             label: 'Messages',
             onTap: () => go(const InboxScreen())),
+        _MenuTile(
+            icon: Icons.badge_outlined,
+            label: 'Edit Profile',
+            onTap: () => go(const EditProfileScreen())),
         _MenuTile(
             icon: Icons.call_outlined,
             label: 'Edit Contact',
