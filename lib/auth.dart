@@ -1,7 +1,14 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'reset_password.dart';
+
+// Colours taken from the Savanna icon.
+const _amber = Color(0xFFE29433);
+const _deepBrown = Color(0xFF6B3410);
+const _ink = Color(0xFF120903);
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -14,13 +21,30 @@ class _AuthScreenState extends State<AuthScreen> {
   final nameCtrl = TextEditingController();
   final emailCtrl = TextEditingController();
   final passCtrl = TextEditingController();
+  final confirmCtrl = TextEditingController();
+  bool hidePass = true;
+  StreamSubscription<AuthState>? authSub;
   bool isLogin = true;
   bool loading = false;
   String? error;
   String? info;
 
   @override
+  void initState() {
+    super.initState();
+    // Shows errors that come back from the Google sign-in page.
+    authSub = supabase.auth.onAuthStateChange.listen((_) {},
+        onError: (Object e) {
+      if (mounted) {
+        setState(() => error = 'Google sign-in did not finish. Try again.');
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    authSub?.cancel();
+    confirmCtrl.dispose();
     nameCtrl.dispose();
     emailCtrl.dispose();
     passCtrl.dispose();
@@ -38,6 +62,11 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     if (!isLogin && name.isEmpty) {
       setState(() => error = 'Enter your name.');
+      return;
+    }
+
+    if (!isLogin && pass != confirmCtrl.text) {
+      setState(() => error = 'The passwords do not match.');
       return;
     }
 
@@ -77,96 +106,230 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> google() async {
+    setState(() {
+      error = null;
+      info = null;
+    });
+    try {
+      await supabase.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb
+            ? '${Uri.base.origin}${Uri.base.path}'
+            : 'savanna://login-callback',
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Could not open Google sign-in. Try again.');
+      }
+    }
+  }
+
+  InputDecoration field(String label, IconData icon, {Widget? suffix}) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark ? _amber : _deepBrown;
+    OutlineInputBorder line(Color c, double w) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide(color: c, width: w));
+    return InputDecoration(
+      labelText: label,
+      floatingLabelStyle:
+          TextStyle(color: accent, fontWeight: FontWeight.w700),
+      prefixIcon: Icon(icon, color: accent),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: cs.surfaceContainerLowest,
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      enabledBorder: line(_amber, 2),
+      focusedBorder: line(accent, 3),
+    );
+  }
+
+  Widget passwordField(TextEditingController c, String label,
+      {required bool last}) {
+    return TextField(
+      controller: c,
+      obscureText: hidePass,
+      textInputAction: last ? TextInputAction.done : TextInputAction.next,
+      autofillHints: [
+        isLogin ? AutofillHints.password : AutofillHints.newPassword
+      ],
+      onSubmitted: last && !loading ? (_) => submit() : null,
+      decoration: field(
+        label,
+        Icons.lock_outline,
+        suffix: IconButton(
+          tooltip: hidePass ? 'Show password' : 'Hide password',
+          icon: Icon(hidePass
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined),
+          onPressed: () => setState(() => hidePass = !hidePass),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final base = Theme.of(context);
+    final cs = base.colorScheme.copyWith(
+        primary:
+            base.brightness == Brightness.dark ? _amber : _deepBrown);
+    return Theme(
+      data: base.copyWith(colorScheme: cs),
+      child: Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  isLogin ? 'Welcome back' : 'Create account',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 24),
-                if (!isLogin) ...[
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                        labelText: 'Full name', border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                TextField(
-                  controller: emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                      labelText: 'Email', border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: passCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                      labelText: 'Password', border: OutlineInputBorder()),
-                ),
-                if (info != null) ...[
-                  const SizedBox(height: 12),
-                  Text(info!,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: AutofillGroup(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The artwork has wide empty margins, so it is scaled up.
+                    SizedBox(
+                      height: 120,
+                      child: Transform.scale(
+                        scale: 2,
+                        child: Image.asset('savanna-icon-foreground.png',
+                            excludeFromSemantics: true),
+                      ),
+                    ),
+                    const Text(
+                      'Savanna',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary)),
-                ],
-                if (error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(error!,
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.error)),
-                ],
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: loading ? null : submit,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: loading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(isLogin ? 'Log in' : 'Sign up'),
-                  ),
+                          color: _amber,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      isLogin ? 'Welcome back' : 'Create account',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 30, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      isLogin
+                          ? 'Log in to Savanna to buy and sell'
+                          : 'Join Savanna to buy and sell',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: cs.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 28),
+                    if (!isLogin) ...[
+                      TextField(
+                        controller: nameCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.name],
+                        decoration: field('Full name', Icons.person_outline),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: field('Email', Icons.mail_outline),
+                    ),
+                    const SizedBox(height: 12),
+                    passwordField(passCtrl, 'Password', last: isLogin),
+                    if (!isLogin) ...[
+                      const SizedBox(height: 12),
+                      passwordField(confirmCtrl, 'Confirm password',
+                          last: true),
+                    ],
+                    if (isLogin)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: loading
+                              ? null
+                              : () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) => ResetPasswordScreen(
+                                          email: emailCtrl.text.trim()))),
+                          child: const Text('Forgot password?'),
+                        ),
+                      ),
+                    if (info != null) ...[
+                      const SizedBox(height: 12),
+                      Text(info!, style: TextStyle(color: cs.primary)),
+                    ],
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(error!, style: TextStyle(color: cs.error)),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: loading ? null : submit,
+                      style: FilledButton.styleFrom(
+                          backgroundColor: _amber,
+                          foregroundColor: _ink,
+                          minimumSize: const Size.fromHeight(56),
+                          textStyle: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w800)),
+                      child: loading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : Text(isLogin ? 'Log in' : 'Sign up'),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        const Expanded(
+                            child: Divider(color: _amber, thickness: 2)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('or',
+                              style: TextStyle(color: cs.onSurfaceVariant)),
+                        ),
+                        const Expanded(
+                            child: Divider(color: _amber, thickness: 2)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: loading ? null : google,
+                      style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: _amber, width: 2),
+                          minimumSize: const Size.fromHeight(56),
+                          textStyle: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700)),
+                      child: const Text('Continue with Google'),
+                    ),
+                    const SizedBox(height: 20),
+                    TextButton(
+                      onPressed: loading
+                          ? null
+                          : () => setState(() {
+                                isLogin = !isLogin;
+                                error = null;
+                                confirmCtrl.clear();
+                              }),
+                      child: Text(isLogin
+                          ? 'New here? Create an account'
+                          : 'Have an account? Log in'),
+                    ),
+                  ],
                 ),
-                if (isLogin)
-                  TextButton(
-                    onPressed: loading
-                        ? null
-                        : () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => ResetPasswordScreen(
-                                    email: emailCtrl.text.trim()))),
-                    child: const Text('Forgot password?'),
-                  ),
-                TextButton(
-                  onPressed: loading
-                      ? null
-                      : () => setState(() {
-                            isLogin = !isLogin;
-                            error = null;
-                          }),
-                  child: Text(isLogin
-                      ? 'New here? Create an account'
-                      : 'Have an account? Log in'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
+      ),
       ),
     );
   }
