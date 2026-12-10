@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'chat_media.dart';
+import 'chat.dart';
 
 const _green = Color(0xFF1DAA61);
 const _blue = Color(0xFF34B7F1);
@@ -173,8 +174,13 @@ class VoicePlayer extends StatefulWidget {
   final String? path;
   final int seconds;
   final String who;
+  final String? uid;
   const VoicePlayer(
-      {super.key, this.path, required this.seconds, this.who = '?'});
+      {super.key,
+      this.path,
+      required this.seconds,
+      this.who = '?',
+      this.uid});
   @override
   State<VoicePlayer> createState() => _VoicePlayerState();
 }
@@ -291,9 +297,14 @@ class _VoicePlayerState extends State<VoicePlayer> {
           child: CircleAvatar(
             radius: 21,
             backgroundColor: const Color(0xFFF3D9BC),
-            child: Text(letter,
-                style: const TextStyle(
-                    fontSize: 18, color: Color(0xFF6B3A1E))),
+            backgroundImage: photoOf(widget.uid) == null
+                ? null
+                : NetworkImage(photoOf(widget.uid)!),
+            child: photoOf(widget.uid) != null
+                ? null
+                : Text(letter,
+                    style: const TextStyle(
+                        fontSize: 18, color: Color(0xFF6B3A1E))),
           ),
         ),
         const Positioned(
