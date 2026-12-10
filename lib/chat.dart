@@ -34,19 +34,40 @@ String? otherId(Map c) => c['buyer_id'] == supabase.auth.currentUser!.id
     ? c['seller_id'] as String?
     : c['buyer_id'] as String?;
 
+final Map<String, String> avatarPaths = {};
+
+String noteProfile(Map r) {
+  final p = r['avatar_path'] as String?;
+  if (p != null && p.isNotEmpty) {
+    avatarPaths['${r['id']}'] = p;
+  } else {
+    avatarPaths.remove('${r['id']}');
+  }
+  return (r['full_name'] as String?) ?? 'User';
+}
+
+String? photoOf(String? id) {
+  final p = id == null ? null : avatarPaths[id];
+  if (p == null || p.isEmpty) return null;
+  return supabase.storage.from('avatars').getPublicUrl(p);
+}
+
 Future<Map<String, String>> loadNames(Iterable<String> ids) async {
   if (ids.isEmpty) return {};
   final rows = await supabase
       .from('profiles')
-      .select('id, full_name')
+      .select('id, full_name, avatar_path')
       .inFilter('id', ids.toSet().toList());
   return {
-    for (final r in rows) r['id'] as String: (r['full_name'] as String?) ?? 'User'
+    for (final r in rows) r['id'] as String: noteProfile(r)
   };
 }
 
-Widget avatar(String name) =>
-    CircleAvatar(child: Text(name.isEmpty ? '?' : name[0].toUpperCase()));
+Widget avatar(String name, [String? id]) => CircleAvatar(
+    backgroundImage: photoOf(id) == null ? null : NetworkImage(photoOf(id)!),
+    child: photoOf(id) != null
+        ? null
+        : Text(name.isEmpty ? '?' : name[0].toUpperCase()));
 
 bool emojiOnly(String s) {
   final t = s.trim();
@@ -132,7 +153,8 @@ class _InboxScreenState extends State<InboxScreen> {
       if (mounted) setState(() => loading = false);
     }
   }
-    @override
+
+  @override
   Widget build(BuildContext context) {
     final me = supabase.auth.currentUser!.id;
     final shown = items.where((c) {
@@ -196,7 +218,7 @@ class _InboxScreenState extends State<InboxScreen> {
             ? '📷 Photo'
             : lastBody;
     return ListTile(
-      leading: avatar(name),
+      leading: avatar(name, otherId(c)),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -225,23 +247,9 @@ class _InboxScreenState extends State<InboxScreen> {
             context,
             MaterialPageRoute(
                 builder: (_) =>
-              
-              
                     ChatScreen(conversationId: c['id'], title: title)));
         load();
       },
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
