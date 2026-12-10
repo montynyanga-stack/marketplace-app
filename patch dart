@@ -1,0 +1,119 @@
+@@EDIT lib/chat.dart
+<<<<
+.select('id, full_name')
+====
+.select('id, full_name, avatar_path')
+>>>>
+<<<<
+for (final r in rows) r['id'] as String: (r['full_name'] as String?) ?? 'User'
+====
+for (final r in rows) r['id'] as String: noteProfile(r)
+>>>>
+<<<<
+Widget avatar(String name) =>
+====
+final Map<String, String> avatarPaths = {};
+
+String noteProfile(Map r) {
+  final p = r['avatar_path'] as String?;
+  if (p != null && p.isNotEmpty) {
+    avatarPaths['${r['id']}'] = p;
+  } else {
+    avatarPaths.remove('${r['id']}');
+  }
+  return (r['full_name'] as String?) ?? 'User';
+}
+
+String? photoOf(String? id) {
+  final p = id == null ? null : avatarPaths[id];
+  if (p == null || p.isEmpty) return null;
+  return supabase.storage.from('avatars').getPublicUrl(p);
+}
+
+Widget avatar(String name, [String? id]) =>
+>>>>
+<<<<
+    CircleAvatar(child: Text(name.isEmpty ? '?' : name[0].toUpperCase()));
+====
+    CircleAvatar(
+        backgroundImage:
+            photoOf(id) == null ? null : NetworkImage(photoOf(id)!),
+        child: photoOf(id) != null
+            ? null
+            : Text(name.isEmpty ? '?' : name[0].toUpperCase()));
+>>>>
+<<<<
+leading: avatar(name),
+====
+leading: avatar(name, otherId(c)),
+>>>>
+
+@@EDIT lib/chat_view.dart
+<<<<
+String name = 'Chat';
+====
+String name = 'Chat';
+  String? otherUserId;
+>>>>
+<<<<
+final names = await loadNames([if (id != null) id]);
+====
+final names = await loadNames(
+          [if (id != null) id, supabase.auth.currentUser!.id]);
+>>>>
+<<<<
+name = names[id] ?? 'User';
+====
+name = names[id] ?? 'User';
+          otherUserId = id;
+>>>>
+<<<<
+avatar(name),
+====
+avatar(name, otherUserId),
+>>>>
+<<<<
+seconds: (m['media_size'] as num?)?.toInt() ?? 0,
+====
+seconds: (m['media_size'] as num?)?.toInt() ?? 0,
+              uid: m['sender_id'] as String?,
+>>>>
+
+@@EDIT lib/chat_voice.dart
+<<<<
+import 'chat_media.dart';
+====
+import 'chat_media.dart';
+import 'chat.dart';
+>>>>
+<<<<
+final String who;
+====
+final String who;
+  final String? uid;
+>>>>
+<<<<
+{super.key, this.path, required this.seconds, this.who = '?'});
+====
+{super.key, this.path, required this.seconds, this.who = '?', this.uid});
+>>>>
+<<<<
+backgroundColor: const Color(0xFFF3D9BC),
+====
+backgroundColor: const Color(0xFFF3D9BC),
+            backgroundImage: photoOf(widget.uid) == null
+                ? null
+                : NetworkImage(photoOf(widget.uid)!),
+>>>>
+<<<<
+child: Text(letter,
+====
+child: photoOf(widget.uid) != null ? null : Text(letter,
+>>>>
+
+@@EDIT lib/chat_actions.dart
+<<<<
+leading: avatar('${names[otherId(c)] ?? 'User'}'),
+====
+leading: avatar('${names[otherId(c)] ?? 'User'}', otherId(c)),
+>>>>
