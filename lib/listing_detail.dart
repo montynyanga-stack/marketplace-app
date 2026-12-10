@@ -14,6 +14,7 @@ class ListingDetailScreen extends StatefulWidget {
 
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
   Map<String, dynamic>? l;
+  String? area;
   String? error;
 
   @override
@@ -28,9 +29,20 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
           .from('listings')
           .select(
               '$listingCols, seller_id, description, condition, is_negotiable, published_at, '
-              'profiles!listings_seller_id_fkey(full_name, rating_avg, rating_count), categories(name)')
+              'profiles!listings_seller_id_fkey(full_name, rating_avg, rating_count, avatar_path, business_name, bio, location_id), categories(name)')
           .eq('id', widget.listingId)
           .single();
+      try {
+        final lid = (row['profiles'] as Map?)?['location_id'];
+        if (lid != null) {
+          final loc = await supabase
+              .from('locations')
+              .select('name')
+              .eq('id', lid)
+              .maybeSingle();
+          area = loc?['name'] as String?;
+        }
+      } catch (_) {}
       if (mounted) setState(() => l = row);
     } catch (e) {
       if (mounted) setState(() => error = 'Could not load listing: $e');
@@ -184,11 +196,35 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         const SizedBox(height: 6),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const CircleAvatar(child: Icon(Icons.person)),
+          leading: CircleAvatar(
+              backgroundImage:
+                  ((seller?['avatar_path'] as String?) ?? '').isEmpty
+                      ? null
+                      : NetworkImage(supabase.storage
+                          .from('avatars')
+                          .getPublicUrl(seller!['avatar_path'] as String)),
+              child: ((seller?['avatar_path'] as String?) ?? '').isEmpty
+                  ? const Icon(Icons.person)
+                  : null),
           title: Text((seller?['full_name'] as String?) ?? 'Seller'),
-          subtitle: Text(ratingCount == 0
-              ? 'No reviews yet'
-              : '${seller?['rating_avg']} stars ($ratingCount reviews)'),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (((seller?['business_name'] as String?) ?? '').isNotEmpty)
+                Text(seller!['business_name'] as String,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (area != null) Text(area!),
+              Text(ratingCount == 0
+                  ? 'No reviews yet'
+                  : '${seller?['rating_avg']} stars ($ratingCount reviews)'),
+              if (((seller?['bio'] as String?) ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(seller!['bio'] as String,
+                      maxLines: 4, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+          ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(
               context,
