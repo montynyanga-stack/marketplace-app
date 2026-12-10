@@ -27,6 +27,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final Map<String, Map<String, dynamic>> byId = {};
   RealtimeChannel? channel;
   String name = 'Chat';
+  String? otherUserId;
   late String listing = widget.title;
   bool loading = true, more = true, fetching = false;
   String? error;
@@ -108,10 +109,12 @@ class _ChatScreenState extends State<ChatScreen> {
           .eq('id', widget.conversationId)
           .single();
       final id = otherId(c);
-      final names = await loadNames([if (id != null) id]);
+      final names = await loadNames(
+          [if (id != null) id, supabase.auth.currentUser!.id]);
       if (mounted) {
         setState(() {
           name = names[id] ?? 'User';
+          otherUserId = id;
           listing = (c['listings'] as Map?)?['title'] ?? 'Listing removed';
         });
       }
@@ -386,6 +389,7 @@ class _ChatScreenState extends State<ChatScreen> {
           VoicePlayer(
               path: m['media_path'] as String?,
               seconds: (m['media_size'] as num?)?.toInt() ?? 0,
+              uid: m['sender_id'] as String?,
               who: m['sender_id'] == supabase.auth.currentUser!.id
                   ? 'Me'
                   : name),
@@ -760,7 +764,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return AppBar(
       titleSpacing: 0,
       title: Row(children: [
-        avatar(name),
+        avatar(name, otherUserId),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

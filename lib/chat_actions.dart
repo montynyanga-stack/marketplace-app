@@ -155,7 +155,7 @@ Future<String?> pickConversation(BuildContext context, String current) async {
                 ),
                 for (final c in rows)
                   ListTile(
-                    leading: avatar('${names[otherId(c)] ?? 'User'}'),
+                    leading: avatar('${names[otherId(c)] ?? 'User'}', otherId(c)),
                     title: Text('${names[otherId(c)] ?? 'User'}'),
                     subtitle: Text(
                         '${(c['listings'] as Map?)?['title'] ?? 'Listing removed'}'),
