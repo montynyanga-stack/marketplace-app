@@ -1,4 +1,3 @@
-@@FILE lib/discover_feed.dart
 import 'package:flutter/material.dart';
 import 'common.dart';
 import 'blocked.dart';
