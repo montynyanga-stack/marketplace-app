@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
@@ -16,6 +18,84 @@ String timeAgo(String? iso) {
   if (s.inHours < 24) return '${s.inHours}h ago';
   if (s.inDays < 7) return '${s.inDays}d ago';
   return '${d.day}/${d.month}/${d.year}';
+}
+
+// Short Facebook-style time: 5m, 4h, 2d
+String shortAgo(String? iso) {
+  final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return '';
+  final s = DateTime.now().difference(d);
+  if (s.inMinutes < 1) return 'Now';
+  if (s.inMinutes < 60) return '${s.inMinutes}m';
+  if (s.inHours < 24) return '${s.inHours}h';
+  if (s.inDays < 7) return '${s.inDays}d';
+  return '${d.day}/${d.month}/${d.year}';
+}
+
+String compact(num n) {
+  final v = n.toInt();
+  if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
+  if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
+  return '$v';
+}
+
+/// Post text that cuts off after 2 lines with an inline "...see more".
+class SeeMoreText extends StatefulWidget {
+  final String text;
+  final int maxLines;
+  const SeeMoreText(this.text, {super.key, this.maxLines = 2});
+
+  @override
+  State<SeeMoreText> createState() => _SeeMoreTextState();
+}
+
+class _SeeMoreTextState extends State<SeeMoreText> {
+  bool open = false;
+  static const style = TextStyle(fontSize: 16, height: 1.3);
+  late final TapGestureRecognizer tap = TapGestureRecognizer()
+    ..onTap = () => setState(() => open = true);
+
+  @override
+  void dispose() {
+    tap.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dir = Directionality.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(builder: (context, box) {
+      final full = Text(widget.text, style: style);
+      if (open) return full;
+      final tp = TextPainter(
+        text: TextSpan(text: widget.text, style: style),
+        maxLines: widget.maxLines,
+        textDirection: dir,
+        textScaler: scaler,
+      )..layout(maxWidth: box.maxWidth);
+      if (!tp.didExceedMaxLines) return full;
+      final more = TextPainter(
+        text: const TextSpan(text: '\u2026 see more', style: style),
+        textDirection: dir,
+        textScaler: scaler,
+      )..layout();
+      final x = math.max(0.0, box.maxWidth - more.width - 6);
+      final y = tp.height - tp.preferredLineHeight / 2;
+      var cut = tp.getPositionForOffset(Offset(x, y)).offset;
+      cut = cut.clamp(0, widget.text.length);
+      final head = widget.text.substring(0, cut).trimRight();
+      return Text.rich(TextSpan(style: style, children: [
+        TextSpan(text: head),
+        const TextSpan(text: '\u2026 '),
+        TextSpan(
+            text: 'see more',
+            recognizer: tap,
+            style: TextStyle(
+                color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
+      ]));
+    });
+  }
 }
 
 class FeedPost extends StatelessWidget {
@@ -173,15 +253,54 @@ class FeedPost extends StatelessWidget {
     );
   }
 
-  Widget stat(IconData i, String t) =>
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(i, size: 20, color: Colors.grey.shade700),
-        const SizedBox(width: 5),
-        Text(t, style: TextStyle(color: Colors.grey.shade700)),
-      ]);
-
-  Widget pill(BuildContext c, IconData icon, String label, VoidCallback f) {
+  // Avatar with green "online" dot
+  Widget avatar(BuildContext c, String ap, bool online) {
     final cs = Theme.of(c).colorScheme;
+    return SizedBox(
+      width: 52,
+      height: 52,
+      child: Stack(clipBehavior: Clip.none, children: [
+        CircleAvatar(
+          radius: 26,
+          backgroundColor: cs.primaryContainer,
+          backgroundImage: ap.isEmpty
+              ? null
+              : NetworkImage(
+                  supabase.storage.from('avatars').getPublicUrl(ap)),
+          child: ap.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
+        ),
+        if (online)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 15,
+              height: 15,
+              decoration: BoxDecoration(
+                color: const Color(0xFF31A24C),
+                shape: BoxShape.circle,
+                border: Border.all(color: cs.surface, width: 2.5),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  // Blue circle with a white thumb, like Facebook's reaction badge
+  Widget reactionBadge() => Container(
+        width: 20,
+        height: 20,
+        decoration: const BoxDecoration(
+            color: Color(0xFF1877F2), shape: BoxShape.circle),
+        child: const Icon(Icons.thumb_up, size: 12, color: Colors.white),
+      );
+
+  // Pill button with icon + count: [thumb 65]
+  Widget actionBtn(BuildContext c, Widget icon, int count, VoidCallback f,
+      {Color? color}) {
+    final cs = Theme.of(c).colorScheme;
+    final col = color ?? Colors.grey.shade800;
     return Material(
       color: cs.surfaceContainerLow,
       borderRadius: BorderRadius.circular(22),
@@ -192,11 +311,14 @@ class FeedPost extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
           child: FittedBox(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 18),
-              const SizedBox(width: 4),
-              Text(label,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+              IconTheme(
+                  data: IconThemeData(size: 24, color: col), child: icon),
+              const SizedBox(width: 8),
+              Text(compact(count),
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: col)),
             ]),
           ),
         ),
@@ -219,13 +341,21 @@ class FeedPost extends StatelessWidget {
     final name =
         biz.isNotEmpty ? biz : ((prof?['full_name'] as String?) ?? 'Seller');
     final ap = (prof?['avatar_path'] as String?) ?? '';
+    final online = prof?['is_online'] == true;
     final area = (post['locations'] as Map?)?['name'] as String?;
     final desc = (post['description'] as String?) ?? '';
-    final when = timeAgo(post['published_at'] as String?);
+    final title = (post['title'] as String?) ?? '';
+    final body = desc.isEmpty ? title : '$title\n$desc';
+    final when = shortAgo(post['published_at'] as String?);
     final sub = [when, if (area != null) area]
         .where((e) => e.isNotEmpty)
         .join(' \u2022 ');
     final liked = stats?['liked'] == true;
+    final likes = ((stats?['likes'] ?? 0) as num).toInt();
+    final comments = ((stats?['comments'] ?? 0) as num).toInt();
+    final shares = ((stats?['shares'] ?? 0) as num).toInt();
+    final grey = Colors.grey.shade700;
+    const blue = Color(0xFF1877F2);
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -233,20 +363,11 @@ class FeedPost extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header: avatar, name, time + globe, ... and X
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 4, 6),
+            padding: const EdgeInsets.fromLTRB(12, 12, 0, 6),
             child: Row(children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: cs.primaryContainer,
-                backgroundImage: ap.isEmpty
-                    ? null
-                    : NetworkImage(
-                        supabase.storage.from('avatars').getPublicUrl(ap)),
-                child: ap.isEmpty
-                    ? Icon(Icons.person, color: cs.primary)
-                    : null,
-              ),
+              avatar(context, ap, online),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -256,87 +377,91 @@ class FeedPost extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800)),
+                            fontSize: 17, fontWeight: FontWeight.w800)),
                     Row(children: [
                       Flexible(
                           child: Text(sub,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey.shade700))),
-                      const SizedBox(width: 4),
-                      Icon(Icons.public,
-                          size: 14, color: Colors.grey.shade700),
+                              style: TextStyle(fontSize: 14, color: grey))),
+                      const SizedBox(width: 5),
+                      Icon(Icons.public, size: 15, color: grey),
                     ]),
                   ],
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.more_horiz, size: 28),
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.more_horiz, size: 28, color: grey),
                 onPressed: () => menu(context),
               ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close, size: 28, color: grey),
+                onPressed: onHide,
+              ),
+              const SizedBox(width: 2),
             ]),
+          ),
+          // Post text with "...see more"
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+            child: SeeMoreText(body),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(post['title'] as String,
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w700)),
-                if (desc.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(desc,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15)),
-                  ),
-                const SizedBox(height: 4),
-                Text(priceText(post),
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: cs.primary)),
-              ],
-            ),
+            child: Text(priceText(post),
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: cs.primary)),
           ),
           collage(context, photoUrls(post)),
+          // Reactions summary: [badge] 65        38 comments . 1 share
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Row(children: [
-              stat(Icons.thumb_up_outlined, '${stats?['likes'] ?? 0}'),
-              const SizedBox(width: 16),
-              stat(Icons.chat_bubble_outline, '${stats?['comments'] ?? 0}'),
-              const SizedBox(width: 16),
-              stat(Icons.visibility_outlined, '${stats?['views'] ?? 0} views'),
+              if (likes > 0 || liked) ...[
+                reactionBadge(),
+                const SizedBox(width: 6),
+                Text(
+                    liked
+                        ? (likes <= 1 ? 'You' : 'You and ${likes - 1} others')
+                        : '$likes',
+                    style: TextStyle(fontSize: 15, color: grey)),
+              ],
+              const Spacer(),
+              if (comments > 0)
+                GestureDetector(
+                  onTap: onComment,
+                  child: Text('$comments comment${comments == 1 ? '' : 's'}',
+                      style: TextStyle(fontSize: 15, color: grey)),
+                ),
+              if (comments > 0 && shares > 0)
+                Text('  \u2022  ', style: TextStyle(color: grey)),
+              if (shares > 0)
+                Text('$shares share${shares == 1 ? '' : 's'}',
+                    style: TextStyle(fontSize: 15, color: grey)),
             ]),
           ),
+          // Action buttons with counts: Like 65 | Comment 38 | Share 1
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 9),
             child: Row(children: [
-              slot(pill(
+              slot(actionBtn(
                   context,
-                  liked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                  'Like',
-                  onLike)),
-              slot(pill(context, Icons.chat_bubble_outline, 'Comment',
-                  onComment)),
-              slot(ListenableBuilder(
-                listenable: favs,
-                builder: (context, _) {
-                  final on = favs.ids.contains(id);
-                  return pill(
-                      context,
-                      on ? Icons.bookmark : Icons.bookmark_border,
-                      on ? 'Saved' : 'Save',
-                      () => save(context));
-                },
-              )),
-              slot(pill(
-                  context, Icons.share_outlined, 'Share', () => copy(context))),
+                  Icon(liked ? Icons.thumb_up : Icons.thumb_up_outlined),
+                  likes,
+                  onLike,
+                  color: liked ? blue : null)),
+              slot(actionBtn(context, const Icon(Icons.chat_bubble_outline),
+                  comments, onComment)),
+              slot(actionBtn(
+                  context,
+                  Transform.flip(
+                      flipX: true, child: const Icon(Icons.reply_outlined)),
+                  shares,
+                  () => copy(context))),
             ]),
           ),
           Padding(
