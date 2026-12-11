@@ -8,6 +8,7 @@ import 'contact.dart';
 import 'report.dart';
 import 'reviews.dart';
 import 'listing_detail.dart';
+import 'online.dart';
 
 String timeAgo(String? iso) {
   final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
@@ -253,37 +254,21 @@ class FeedPost extends StatelessWidget {
     );
   }
 
-  // Avatar with green "online" dot
-  Widget avatar(BuildContext c, String ap, bool online) {
+  // Avatar with green "online" dot (shows when the seller is online)
+  Widget avatar(BuildContext c, String ap, String? sellerId) {
     final cs = Theme.of(c).colorScheme;
-    return SizedBox(
-      width: 52,
-      height: 52,
-      child: Stack(clipBehavior: Clip.none, children: [
-        CircleAvatar(
-          radius: 26,
-          backgroundColor: cs.primaryContainer,
-          backgroundImage: ap.isEmpty
-              ? null
-              : NetworkImage(
-                  supabase.storage.from('avatars').getPublicUrl(ap)),
-          child: ap.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
-        ),
-        if (online)
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Container(
-              width: 15,
-              height: 15,
-              decoration: BoxDecoration(
-                color: const Color(0xFF31A24C),
-                shape: BoxShape.circle,
-                border: Border.all(color: cs.surface, width: 2.5),
-              ),
-            ),
-          ),
-      ]),
+    return OnlineBadge(
+      userId: sellerId,
+      size: 15,
+      child: CircleAvatar(
+        radius: 26,
+        backgroundColor: cs.primaryContainer,
+        backgroundImage: ap.isEmpty
+            ? null
+            : NetworkImage(
+                supabase.storage.from('avatars').getPublicUrl(ap)),
+        child: ap.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
+      ),
     );
   }
 
@@ -341,7 +326,6 @@ class FeedPost extends StatelessWidget {
     final name =
         biz.isNotEmpty ? biz : ((prof?['full_name'] as String?) ?? 'Seller');
     final ap = (prof?['avatar_path'] as String?) ?? '';
-    final online = prof?['is_online'] == true;
     final area = (post['locations'] as Map?)?['name'] as String?;
     final desc = (post['description'] as String?) ?? '';
     final title = (post['title'] as String?) ?? '';
@@ -367,7 +351,7 @@ class FeedPost extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 0, 6),
             child: Row(children: [
-              avatar(context, ap, online),
+              avatar(context, ap, post['seller_id'] as String?),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
