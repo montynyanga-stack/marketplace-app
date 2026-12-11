@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'feed_post.dart';
+import 'comments.dart';
 import 'home_tab.dart' show categoryIcon;
 
 class DiscoverFeed extends StatefulWidget {
@@ -19,6 +20,8 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
   List<Map<String, dynamic>> posts = [];
   Set<String> blocked = {};
   final Set<String> hidden = {};
+  Map<String, Map<String, dynamic>> counts = {};
+  final Set<String> seen = {};
   String? catId;
   String catName = 'Categories';
   String? myAvatar;
@@ -126,6 +129,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           hasMore = raw.length == pageSize;
           page++;
         });
+        loadCounts(list);
       }
     } catch (e) {
       if (mounted) setState(() => error = 'Could not load posts: $e');
@@ -137,6 +141,68 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         });
       }
     }
+  }
+
+  Future<void> loadCounts(List<Map<String, dynamic>> list) async {
+    if (list.isEmpty) return;
+    try {
+      final rows = await supabase.rpc('feed_counts',
+          params: {'p_ids': list.map((e) => e['id']).toList()});
+      if (!mounted) return;
+      setState(() {
+        for (final r in (rows as List)) {
+          counts['${r['listing_id']}'] = Map<String, dynamic>.from(r as Map);
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> recordView(String id) async {
+    try {
+      await supabase.rpc('record_view', params: {'p_listing': id});
+    } catch (_) {}
+  }
+
+  Map<String, dynamic>? seeing(String id) {
+    if (seen.add(id)) recordView(id);
+    return counts[id];
+  }
+
+  Future<void> toggleLike(String id) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    final c = counts[id] ??
+        {'likes': 0, 'comments': 0, 'views': 0, 'liked': false};
+    final had = c['liked'] == true;
+    setState(() => counts[id] = {
+          ...c,
+          'liked': !had,
+          'likes': (c['likes'] as num).toInt() + (had ? -1 : 1),
+        });
+    try {
+      if (had) {
+        await supabase
+            .from('listing_likes')
+            .delete()
+            .eq('listing_id', id)
+            .eq('user_id', uid);
+      } else {
+        await supabase
+            .from('listing_likes')
+            .insert({'listing_id': id, 'user_id': uid});
+      }
+    } catch (_) {
+      if (mounted) setState(() => counts[id] = c);
+      say('Could not update like.');
+    }
+  }
+
+  void openComments(String id) {
+    Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => CommentsScreen(listingId: id)))
+        .then((_) => loadCounts(posts));
   }
 
   void say(String t) => ScaffoldMessenger.of(context)
@@ -335,6 +401,9 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         (context, i) => FeedPost(
           key: ValueKey(shown[i]['id']),
           post: shown[i],
+          stats: seeing(shown[i]['id'] as String),
+          onLike: () => toggleLike(shown[i]['id'] as String),
+          onComment: () => openComments(shown[i]['id'] as String),
           onHide: () => setState(() => hidden.add(shown[i]['id'] as String)),
         ),
         childCount: shown.length,
