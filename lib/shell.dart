@@ -7,6 +7,7 @@ import 'account.dart';
 import 'chat.dart';
 import 'listings.dart';
 import 'sell.dart';
+import 'online.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HomeShell extends StatefulWidget {
@@ -26,6 +27,7 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     favs.load();
+    onlineTracker.start();
     loadUnread();
     badgeChannel = supabase
         .channel('unread-badge')
@@ -40,6 +42,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     if (badgeChannel != null) supabase.removeChannel(badgeChannel!);
+    onlineTracker.stop();
     super.dispose();
   }
 
