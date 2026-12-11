@@ -20,8 +20,18 @@ String timeAgo(String? iso) {
 
 class FeedPost extends StatelessWidget {
   final Map<String, dynamic> post;
+  final Map<String, dynamic>? stats;
   final VoidCallback onHide;
-  const FeedPost({super.key, required this.post, required this.onHide});
+  final VoidCallback onLike;
+  final VoidCallback onComment;
+  const FeedPost({
+    super.key,
+    required this.post,
+    required this.onHide,
+    required this.onLike,
+    required this.onComment,
+    this.stats,
+  });
 
   String get id => post['id'] as String;
 
@@ -163,7 +173,8 @@ class FeedPost extends StatelessWidget {
     );
   }
 
-  Widget stat(IconData i, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget stat(IconData i, String t) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(i, size: 20, color: Colors.grey.shade700),
         const SizedBox(width: 5),
         Text(t, style: TextStyle(color: Colors.grey.shade700)),
@@ -193,6 +204,13 @@ class FeedPost extends StatelessWidget {
     );
   }
 
+  Widget slot(Widget child) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: child,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -204,7 +222,10 @@ class FeedPost extends StatelessWidget {
     final area = (post['locations'] as Map?)?['name'] as String?;
     final desc = (post['description'] as String?) ?? '';
     final when = timeAgo(post['published_at'] as String?);
-    final sub = [when, if (area != null) area].where((e) => e.isNotEmpty).join(' \u2022 ');
+    final sub = [when, if (area != null) area]
+        .where((e) => e.isNotEmpty)
+        .join(' \u2022 ');
+    final liked = stats?['liked'] == true;
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -286,48 +307,36 @@ class FeedPost extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Row(children: [
-              stat(Icons.thumb_up_outlined, '0'),
+              stat(Icons.thumb_up_outlined, '${stats?['likes'] ?? 0}'),
               const SizedBox(width: 16),
-              stat(Icons.chat_bubble_outline, '0'),
+              stat(Icons.chat_bubble_outline, '${stats?['comments'] ?? 0}'),
               const SizedBox(width: 16),
-              stat(Icons.visibility_outlined, '0 views'),
+              stat(Icons.visibility_outlined, '${stats?['views'] ?? 0} views'),
             ]),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 9),
             child: Row(children: [
-              Expanded(
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: pill(context, Icons.thumb_up_outlined, 'Like',
-                          () => say(context, 'Likes are coming next.')))),
-              Expanded(
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: pill(
-                          context,
-                          Icons.chat_bubble_outline,
-                          'Comment',
-                          () => say(context, 'Comments are coming next.')))),
-              Expanded(
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: ListenableBuilder(
-                        listenable: favs,
-                        builder: (context, _) {
-                          final on = favs.ids.contains(id);
-                          return pill(
-                              context,
-                              on ? Icons.bookmark : Icons.bookmark_border,
-                              on ? 'Saved' : 'Save',
-                              () => save(context));
-                        },
-                      ))),
-              Expanded(
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: pill(context, Icons.share_outlined, 'Share',
-                          () => copy(context)))),
+              slot(pill(
+                  context,
+                  liked ? Icons.thumb_up : Icons.thumb_up_outlined,
+                  'Like',
+                  onLike)),
+              slot(pill(context, Icons.chat_bubble_outline, 'Comment',
+                  onComment)),
+              slot(ListenableBuilder(
+                listenable: favs,
+                builder: (context, _) {
+                  final on = favs.ids.contains(id);
+                  return pill(
+                      context,
+                      on ? Icons.bookmark : Icons.bookmark_border,
+                      on ? 'Saved' : 'Save',
+                      () => save(context));
+                },
+              )),
+              slot(pill(
+                  context, Icons.share_outlined, 'Share', () => copy(context))),
             ]),
           ),
           Padding(
