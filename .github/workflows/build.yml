@@ -23,6 +23,8 @@ jobs:
       - run: flutter create . --platforms=android --project-name marketplace_app --org com.example
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      # Lets Google sign-in return to the app
+      - run: sed -i 's|</activity>|<meta-data android:name="flutter_deeplinking_enabled" android:value="false"/><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="savanna" android:host="login-callback"/></intent-filter></activity>|' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts
       - run: |
           cat >> android/build.gradle.kts <<'EOF'
