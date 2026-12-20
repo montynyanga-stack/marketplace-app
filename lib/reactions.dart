@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'common.dart';
 import 'feed_post.dart' show shortAgo;
+import 'profile.dart';
 
 /// Facebook-style "Reactions" page: who reacted to a listing.
 ///
@@ -215,7 +216,9 @@ class _ReactionsScreenState extends State<ReactionsScreen> {
           width: 56,
           height: 56,
           child: Stack(clipBehavior: Clip.none, children: [
-            CircleAvatar(
+            GestureDetector(
+              onTap: () => openProfile(context, r['user_id'] as String?),
+              child: CircleAvatar(
               radius: 28,
               backgroundColor: Colors.grey.shade300,
               backgroundImage: ap.isEmpty
@@ -225,7 +228,7 @@ class _ReactionsScreenState extends State<ReactionsScreen> {
               child: ap.isEmpty
                   ? const Icon(Icons.person, size: 30, color: Colors.white)
                   : null,
-            ),
+            )),
             Positioned(
               right: -2,
               bottom: -2,

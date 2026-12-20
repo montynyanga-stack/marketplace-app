@@ -4,6 +4,7 @@ import 'common.dart';
 import 'emoji_panel.dart';
 import 'feed_post.dart' show shortAgo;
 import 'reactions.dart';
+import 'profile.dart';
 import 'social.dart';
 
 /// Facebook-style comments: a bottom sheet over the feed.
@@ -377,7 +378,9 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CircleAvatar(
+        GestureDetector(
+          onTap: () => openProfile(context, c['user_id'] as String?),
+          child: CircleAvatar(
           radius: reply ? 14 : 18,
           backgroundColor: Colors.grey.shade300,
           backgroundImage: ap.isEmpty
@@ -386,7 +389,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
           child: ap.isEmpty
               ? Icon(Icons.person, size: reply ? 16 : 20, color: Colors.white)
               : null,
-        ),
+        )),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -4,6 +4,7 @@ import 'contact.dart';
 import 'report.dart';
 import 'reviews.dart';
 import 'hire_rider.dart';
+import 'profile.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   final String listingId;
@@ -199,7 +200,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         const SizedBox(height: 6),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: CircleAvatar(
+          leading: GestureDetector(
+              onTap: () => openProfile(context, x['seller_id'] as String?),
+              child: CircleAvatar(
               backgroundImage:
                   ((seller?['avatar_path'] as String?) ?? '').isEmpty
                       ? null
@@ -208,7 +211,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           .getPublicUrl(seller!['avatar_path'] as String)),
               child: ((seller?['avatar_path'] as String?) ?? '').isEmpty
                   ? const Icon(Icons.person)
-                  : null),
+                  : null)),
           title: Text((seller?['full_name'] as String?) ?? 'Seller'),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
