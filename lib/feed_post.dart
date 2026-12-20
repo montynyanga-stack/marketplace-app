@@ -99,6 +99,12 @@ class _SeeMoreTextState extends State<SeeMoreText> {
   }
 }
 
+/// Shows the blue badge only when the seller profile carries a verified flag.
+/// (The feed query does not select one yet, so it stays hidden until the
+/// verification column is added to the query.)
+bool isVerified(Map<String, dynamic>? prof) =>
+    prof?['is_verified'] == true || prof?['verified'] == true;
+
 class FeedPost extends StatelessWidget {
   final Map<String, dynamic> post;
   final Map<String, dynamic>? stats;
@@ -185,14 +191,14 @@ class FeedPost extends StatelessWidget {
     Widget cell(int i, {Widget? over}) => GestureDetector(
           onTap: () => open(c),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.zero,
             child: Stack(fit: StackFit.expand, children: [
               Photo(url: urls[i]),
               if (over != null) over,
             ]),
           ),
         );
-    const gap = SizedBox(width: 4, height: 4);
+    const gap = SizedBox(width: 2, height: 2);
     final extra = urls.length - 4;
     final Widget body;
     if (urls.length == 1) {
@@ -248,10 +254,7 @@ class FeedPost extends StatelessWidget {
         ])),
       ]);
     }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: SizedBox(height: urls.length == 1 ? 320 : 300, child: body),
-    );
+    return SizedBox(height: urls.length == 1 ? 340 : 300, child: body);
   }
 
   // Avatar with green "online" dot (shows when the seller is online)
@@ -259,9 +262,9 @@ class FeedPost extends StatelessWidget {
     final cs = Theme.of(c).colorScheme;
     return OnlineBadge(
       userId: sellerId,
-      size: 15,
+      size: 12,
       child: CircleAvatar(
-        radius: 26,
+        radius: 20,
         backgroundColor: cs.primaryContainer,
         backgroundImage: ap.isEmpty
             ? null
@@ -287,21 +290,21 @@ class FeedPost extends StatelessWidget {
     final cs = Theme.of(c).colorScheme;
     final col = color ?? Colors.grey.shade800;
     return Material(
-      color: cs.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(22),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(8),
         onTap: f,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           child: FittedBox(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               IconTheme(
-                  data: IconThemeData(size: 24, color: col), child: icon),
-              const SizedBox(width: 8),
+                  data: IconThemeData(size: 21, color: col), child: icon),
+              const SizedBox(width: 6),
               Text(compact(count),
                   style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: col)),
             ]),
@@ -340,16 +343,12 @@ class FeedPost extends StatelessWidget {
     final shares = ((stats?['shares'] ?? 0) as num).toInt();
     final grey = Colors.grey.shade700;
     const blue = Color(0xFF1877F2);
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+    final content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: avatar, name, time + globe, ... and X
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 0, 6),
+            padding: const EdgeInsets.fromLTRB(12, 10, 0, 4),
             child: Row(children: [
               avatar(context, ap, post['seller_id'] as String?),
               const SizedBox(width: 10),
@@ -357,31 +356,40 @@ class FeedPost extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w800)),
+                    Row(children: [
+                      Flexible(
+                        child: Text(name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w800)),
+                      ),
+                      if (isVerified(prof)) ...[
+                        const SizedBox(width: 4),
+                        const Icon(Icons.verified,
+                            size: 16, color: Color(0xFF1877F2)),
+                      ],
+                    ]),
                     Row(children: [
                       Flexible(
                           child: Text(sub,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 14, color: grey))),
-                      const SizedBox(width: 5),
-                      Icon(Icons.public, size: 15, color: grey),
+                              style: TextStyle(fontSize: 12.5, color: grey))),
+                      const SizedBox(width: 4),
+                      Icon(Icons.public, size: 13, color: grey),
                     ]),
                   ],
                 ),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.more_horiz, size: 28, color: grey),
+                icon: Icon(Icons.more_horiz, size: 22, color: grey),
                 onPressed: () => menu(context),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.close, size: 28, color: grey),
+                icon: Icon(Icons.close, size: 22, color: grey),
                 onPressed: onHide,
               ),
               const SizedBox(width: 2),
@@ -396,7 +404,7 @@ class FeedPost extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
             child: Text(priceText(post),
                 style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: cs.primary)),
           ),
@@ -449,23 +457,23 @@ class FeedPost extends StatelessWidget {
             ]),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
             child: Material(
               color: cs.primaryContainer,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(12),
               child: InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(12),
                 onTap: () => open(context),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.info, size: 20, color: cs.onPrimaryContainer),
+                      Icon(Icons.info, size: 18, color: cs.onPrimaryContainer),
                       const SizedBox(width: 8),
                       Text('View Details',
                           style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               color: cs.onPrimaryContainer)),
                       const SizedBox(width: 4),
@@ -478,7 +486,10 @@ class FeedPost extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
+      );
+    return Column(children: [
+      Container(color: cs.surface, child: content),
+      Container(height: 8, color: cs.outlineVariant.withOpacity(0.35)),
+    ]);
   }
 }

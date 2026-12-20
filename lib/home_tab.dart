@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'listings.dart';
-import 'discover.dart';
+import 'favourites.dart';
 
 IconData categoryIcon(String name) {
   final n = name.toLowerCase();
@@ -155,18 +155,6 @@ class _HomeTabState extends State<HomeTab> {
     }
   }
 
-  void openDiscover() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          appBar: AppBar(),
-          body: const DiscoverTab(),
-        ),
-      ),
-    );
-  }
-
   void sortSelected(String v) {
     if (v == 'new') {
       sortCol = 'published_at';
@@ -183,29 +171,23 @@ class _HomeTabState extends State<HomeTab> {
 
   Widget header(ColorScheme cs) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
       child: Row(
         children: [
-          Icon(Icons.shopping_bag, size: 40, color: cs.primary),
-          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('MarketPlace',
-                    style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: cs.primary)),
-                const Text('Buy \u2022 Sell \u2022 Connect',
-                    style: TextStyle(fontSize: 13)),
-              ],
-            ),
+            child: Text('Market',
+                style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: cs.primary)),
           ),
           IconButton(
-            icon: const Icon(Icons.explore_outlined, size: 28),
-            tooltip: 'Discover',
-            onPressed: openDiscover,
+            icon: const Icon(Icons.favorite_border, size: 24),
+            tooltip: 'Favourites',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FavouritesScreen()),
+            ),
           ),
         ],
       ),
@@ -345,56 +327,13 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  Widget banner(ColorScheme cs) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: cs.primaryContainer,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Shop Smarter,\nLive Better',
-                      style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          height: 1.15,
-                          color: cs.onPrimaryContainer)),
-                  const SizedBox(height: 6),
-                  Text('Find great deals near you!',
-                      style: TextStyle(color: cs.onPrimaryContainer)),
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: openDiscover,
-                    icon: const Icon(Icons.arrow_forward, size: 18),
-                    label: const Text('Browse Now'),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.shopping_cart_outlined,
-                size: 80, color: cs.primary.withOpacity(0.6)),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget dealsTitle() {
     return const Padding(
       padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          Icon(Icons.local_fire_department, color: Colors.deepOrange),
-          SizedBox(width: 6),
-          Text('Latest Deals',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          Text('Latest listings',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -458,7 +397,6 @@ class _HomeTabState extends State<HomeTab> {
             SliverToBoxAdapter(child: searchRow(cs)),
             SliverToBoxAdapter(child: categoryRow(cs, topCats)),
             if (subCats.isNotEmpty) SliverToBoxAdapter(child: subRow(subCats)),
-            SliverToBoxAdapter(child: banner(cs)),
             SliverToBoxAdapter(child: dealsTitle()),
             bodySliver(),
             if (loadingMore)
