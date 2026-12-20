@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'demo_seed.dart';
+import 'shop.dart';
+import 'verification.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -233,6 +235,15 @@ class _AccountTabState extends State<AccountTab> {
             icon: Icons.chat_bubble_outline,
             label: 'Messages',
             onTap: () => go(const InboxScreen())),
+        _MenuTile(
+            icon: Icons.store_mall_directory_outlined,
+            label: 'My Shop',
+            onTap: () =>
+                go(ShopScreen(sellerId: supabase.auth.currentUser!.id))),
+        _MenuTile(
+            icon: Icons.verified_outlined,
+            label: 'Get verified',
+            onTap: () => go(const VerifyScreen())),
         _MenuTile(
             icon: Icons.badge_outlined,
             label: 'Edit Profile',

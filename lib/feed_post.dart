@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
+import 'shop.dart';
 import 'blocked.dart';
 import 'contact.dart';
 import 'report.dart';
@@ -124,6 +125,13 @@ class FeedPost extends StatelessWidget {
   });
 
   String get id => post['id'] as String;
+
+  void openShop(BuildContext c) {
+    final sid = post['seller_id'] as String?;
+    if (sid == null) return;
+    Navigator.push(
+        c, MaterialPageRoute(builder: (_) => ShopScreen(sellerId: sid)));
+  }
 
   void open(BuildContext c) => Navigator.push(
       c,
@@ -354,7 +362,9 @@ class FeedPost extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 0, 4),
             child: Row(children: [
-              avatar(context, ap, post['seller_id'] as String?),
+              GestureDetector(
+                  onTap: () => openShop(context),
+                  child: avatar(context, ap, post['seller_id'] as String?)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -362,11 +372,14 @@ class FeedPost extends StatelessWidget {
                   children: [
                     Row(children: [
                       Flexible(
-                        child: Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w800)),
+                        child: GestureDetector(
+                          onTap: () => openShop(context),
+                          child: Text(name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w800)),
+                        ),
                       ),
                       if (isVerified(prof)) ...[
                         const SizedBox(width: 4),
