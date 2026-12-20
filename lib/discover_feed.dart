@@ -5,6 +5,7 @@ import 'feed_post.dart';
 import 'sell.dart';
 import 'comments.dart';
 import 'social.dart';
+import 'notifications.dart';
 import 'home_tab.dart' show categoryIcon;
 
 class DiscoverFeed extends StatefulWidget {
@@ -357,6 +358,17 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         ),
         roundBtn(cs, Icons.search,
             () => setState(() => showSearch = !showSearch)),
+        ValueListenableBuilder<int>(
+          valueListenable: notifUnread,
+          builder: (_, n, __) => roundBtn(
+              cs,
+              Icons.notifications_none,
+              () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen())),
+              badge: n),
+        ),
         roundBtn(cs, Icons.messenger_outline,
             () => widget.onOpenChats?.call(),
             badge: widget.unread),

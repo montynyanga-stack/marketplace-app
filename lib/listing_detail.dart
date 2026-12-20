@@ -3,6 +3,7 @@ import 'common.dart';
 import 'contact.dart';
 import 'report.dart';
 import 'reviews.dart';
+import 'hire_rider.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   final String listingId;
@@ -185,6 +186,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         const SizedBox(height: 16),
         ContactButtons(
             listingId: x['id'] as String, title: x['title'] as String),
+        const SizedBox(height: 12),
+        const HireRiderButton(),
         const Divider(height: 32),
         const Text('Description',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
