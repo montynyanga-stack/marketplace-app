@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'demo_seed.dart';
+import 'social.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -217,10 +218,16 @@ class _AccountTabState extends State<AccountTab> {
           ),
         ),
         const SizedBox(height: 16),
-        _MenuTile(
-            icon: Icons.auto_awesome_outlined,
-            label: 'Demo listings (testing)',
-            onTap: () => go(const DemoSeedScreen())),
+        // Testing tools: only accounts listed in public.app_admins see this.
+        ValueListenableBuilder<bool>(
+          valueListenable: adminNotifier,
+          builder: (_, isAdmin, __) => isAdmin
+              ? _MenuTile(
+                  icon: Icons.auto_awesome_outlined,
+                  label: 'Demo listings (testing)',
+                  onTap: () => go(const DemoSeedScreen()))
+              : const SizedBox.shrink(),
+        ),
         _MenuTile(
             icon: Icons.favorite_border,
             label: 'Favourites',

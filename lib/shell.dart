@@ -9,7 +9,11 @@ import 'listings.dart';
 import 'sell.dart';
 import 'favourites.dart';
 import 'online.dart';
+import 'social.dart';
+import 'listing_detail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+bool _linkOpened = false;
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -28,7 +32,20 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     favs.load();
+    loadAdmin();
     onlineTracker.start();
+    // Opened from a share link (?l=<listing id>): go straight to that product.
+    final linked = incomingListingId();
+    if (linked != null && !_linkOpened) {
+      _linkOpened = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => ListingDetailScreen(listingId: linked)));
+      });
+    }
     loadUnread();
     badgeChannel = supabase
         .channel('unread-badge')
