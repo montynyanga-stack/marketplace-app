@@ -115,21 +115,30 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
       setState(() => loadingMore = true);
     }
     try {
-      var q = supabase
-          .from('listings')
-          .select('$listingCols, seller_id, description, published_at, '
-              'locations(name), '
-              'profiles!listings_seller_id_fkey(full_name, avatar_path, business_name)')
-          .eq('status', 'active');
-      if (catId != null) {
-        q = q.inFilter('category_id', descendantsOf(catId!).toList());
-      }
       final text = searchCtrl.text.trim();
-      if (text.isNotEmpty) q = q.ilike('title', '%$text%');
       final from = page * pageSize;
-      final rows = await q
-          .order('published_at', ascending: false)
-          .range(from, from + pageSize - 1);
+      Future<dynamic> run(bool v) {
+        var q = supabase
+            .from('listings')
+            .select('$listingCols, seller_id, description, published_at, '
+                'locations(name), '
+                'profiles!listings_seller_id_fkey(full_name, avatar_path, business_name${v ? ', is_verified' : ''})')
+            .eq('status', 'active');
+        if (catId != null) {
+          q = q.inFilter('category_id', descendantsOf(catId!).toList());
+        }
+        if (text.isNotEmpty) q = q.ilike('title', '%$text%');
+        return q
+            .order('published_at', ascending: false)
+            .range(from, from + pageSize - 1);
+      }
+
+      dynamic rows;
+      try {
+        rows = await run(true);
+      } catch (_) {
+        rows = await run(false);
+      }
       final raw = List<Map<String, dynamic>>.from(rows);
       final list =
           raw.where((l) => !blocked.contains(l['seller_id'])).toList();

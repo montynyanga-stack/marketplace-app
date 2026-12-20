@@ -35,11 +35,12 @@ class _HomeTabState extends State<HomeTab> {
   final searchCtrl = TextEditingController();
   final scrollCtrl = ScrollController();
 
-  List<Map<String, dynamic>> categories = [];
+  List<Map<String, dynamic>> areas = [];
   List<Map<String, dynamic>> listings = [];
   Set<String> blocked = {};
-  String? selectedTop;
-  String? selectedSub;
+  String? areaId;
+  String? condition; // 'new' or 'used'
+  bool negotiableOnly = false;
   String sortCol = 'published_at';
   bool sortAsc = false;
   int page = 0;
@@ -70,33 +71,14 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> init() async {
     try {
-      final cats = await supabase
-          .from('categories')
-          .select('id, name, parent_id')
+      final rows = await supabase
+          .from('locations')
+          .select('id, name')
           .eq('is_active', true)
-          .order('display_order');
-      categories = List<Map<String, dynamic>>.from(cats);
-    } catch (e) {
-      error = 'Categories error: $e';
-    }
+          .order('name');
+      areas = List<Map<String, dynamic>>.from(rows);
+    } catch (_) {}
     await load();
-  }
-
-  Set<String> descendantsOf(String id) {
-    final result = <String>{id};
-    var added = true;
-    while (added) {
-      added = false;
-      for (final c in categories) {
-        final pid = c['parent_id'] as String?;
-        final cid = c['id'] as String;
-        if (pid != null && result.contains(pid) && !result.contains(cid)) {
-          result.add(cid);
-          added = true;
-        }
-      }
-    }
-    return result;
   }
 
   Future<void> load({bool reset = true}) async {
@@ -117,10 +99,9 @@ class _HomeTabState extends State<HomeTab> {
           .from('listings')
           .select('$listingCols, seller_id, locations(name)')
           .eq('status', 'active');
-      final catId = selectedSub ?? selectedTop;
-      if (catId != null) {
-        q = q.inFilter('category_id', descendantsOf(catId).toList());
-      }
+      if (areaId != null) q = q.eq('location_id', areaId!);
+      if (condition != null) q = q.eq('condition', condition!);
+      if (negotiableOnly) q = q.eq('is_negotiable', true);
       final text = searchCtrl.text.trim();
       if (text.isNotEmpty) {
         q = q.ilike('title', '%$text%');
@@ -239,85 +220,102 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  Widget tile(ColorScheme cs, String label, IconData icon, bool selected,
-      VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          width: 84,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          decoration: BoxDecoration(
-            color: selected
-                ? cs.primary
-                : cs.primaryContainer.withOpacity(0.55),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon,
-                  size: 28, color: selected ? cs.onPrimary : cs.primary),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? cs.onPrimary : cs.onSurface,
-                ),
+  bool get filtersOn => areaId != null || condition != null || negotiableOnly;
+
+  String get areaLabel {
+    if (areaId == null) return 'All areas';
+    for (final a in areas) {
+      if (a['id'] == areaId) return a['name'] as String;
+    }
+    return 'Area';
+  }
+
+  Future<void> pickArea() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        builder: (_, sc) => ListView(
+          controller: sc,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.public),
+              title: const Text('All areas'),
+              trailing: areaId == null ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            for (final a in areas)
+              ListTile(
+                leading: const Icon(Icons.place_outlined),
+                title: Text(a['name'] as String),
+                trailing: areaId == a['id'] ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(ctx, a['id'] as String),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
+    if (picked == null) return;
+    areaId = picked.isEmpty ? null : picked;
+    load();
   }
 
-  Widget categoryRow(ColorScheme cs, List<Map<String, dynamic>> topCats) {
+  Widget filterRow(ColorScheme cs) {
     return SizedBox(
-      height: 96,
+      height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          tile(cs, 'All', Icons.apps, selectedTop == null, () {
-            selectedTop = null;
-            selectedSub = null;
-            load();
-          }),
-          for (final c in topCats)
-            tile(cs, c['name'] as String, categoryIcon(c['name'] as String),
-                selectedTop == c['id'], () {
-              selectedTop = c['id'] as String;
-              selectedSub = null;
-              load();
-            }),
-        ],
-      ),
-    );
-  }
-
-  Widget subRow(List<Map<String, dynamic>> subCats) {
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        children: [
-          for (final c in subCats)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ActionChip(
+              avatar: Icon(Icons.place_outlined,
+                  size: 18, color: areaId == null ? null : cs.onPrimary),
+              label: Text(areaLabel),
+              backgroundColor: areaId == null ? null : cs.primary,
+              labelStyle:
+                  TextStyle(color: areaId == null ? null : cs.onPrimary),
+              onPressed: pickArea,
+            ),
+          ),
+          for (final k in const ['new', 'used'])
             Padding(
-              padding: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.only(right: 8),
               child: FilterChip(
-                label: Text(c['name'] as String),
-                selected: selectedSub == c['id'],
+                label: Text(k == 'new' ? 'New' : 'Used'),
+                selected: condition == k,
                 onSelected: (on) {
-                  selectedSub = on ? c['id'] as String : null;
+                  condition = on ? k : null;
+                  load();
+                },
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilterChip(
+              label: const Text('Negotiable'),
+              selected: negotiableOnly,
+              onSelected: (on) {
+                negotiableOnly = on;
+                load();
+              },
+            ),
+          ),
+          if (filtersOn)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ActionChip(
+                avatar: const Icon(Icons.close, size: 16),
+                label: const Text('Clear'),
+                onPressed: () {
+                  areaId = null;
+                  condition = null;
+                  negotiableOnly = false;
                   load();
                 },
               ),
@@ -381,11 +379,6 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final topCats = categories.where((c) => c['parent_id'] == null).toList();
-    final subCats = selectedTop == null
-        ? <Map<String, dynamic>>[]
-        : categories.where((c) => c['parent_id'] == selectedTop).toList();
-
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: () => load(),
@@ -395,8 +388,7 @@ class _HomeTabState extends State<HomeTab> {
           slivers: [
             SliverToBoxAdapter(child: header(cs)),
             SliverToBoxAdapter(child: searchRow(cs)),
-            SliverToBoxAdapter(child: categoryRow(cs, topCats)),
-            if (subCats.isNotEmpty) SliverToBoxAdapter(child: subRow(subCats)),
+            SliverToBoxAdapter(child: filterRow(cs)),
             SliverToBoxAdapter(child: dealsTitle()),
             bodySliver(),
             if (loadingMore)

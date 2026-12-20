@@ -27,13 +27,20 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
   Future<void> load() async {
     try {
-      final row = await supabase
+      Future<dynamic> fetch(bool v) => supabase
           .from('listings')
           .select(
               '$listingCols, seller_id, description, condition, is_negotiable, published_at, '
-              'profiles!listings_seller_id_fkey(full_name, rating_avg, rating_count, avatar_path, business_name, bio, location_id), categories(name)')
+              'profiles!listings_seller_id_fkey(full_name, rating_avg, rating_count, avatar_path, business_name, bio, location_id${v ? ', is_verified' : ''}), categories(name)')
           .eq('id', widget.listingId)
           .single();
+      dynamic raw;
+      try {
+        raw = await fetch(true);
+      } catch (_) {
+        raw = await fetch(false);
+      }
+      final row = Map<String, dynamic>.from(raw as Map);
       try {
         final lid = (row['profiles'] as Map?)?['location_id'];
         if (lid != null) {
@@ -212,7 +219,14 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
               child: ((seller?['avatar_path'] as String?) ?? '').isEmpty
                   ? const Icon(Icons.person)
                   : null)),
-          title: Text((seller?['full_name'] as String?) ?? 'Seller'),
+          title: Row(children: [
+            Flexible(
+                child: Text((seller?['full_name'] as String?) ?? 'Seller')),
+            if (seller?['is_verified'] == true) ...[
+              const SizedBox(width: 4),
+              const Icon(Icons.verified, size: 17, color: Color(0xFF1877F2)),
+            ],
+          ]),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -235,11 +249,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
           onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
-                  builder: (_) => SellerReviewsScreen(
-                      sellerId: x['seller_id'] as String,
-                      sellerName:
-                          (seller?['full_name'] as String?) ?? 'Seller',
-                      listingId: x['id'] as String))),
+                  builder: (_) =>
+                      ProfileScreen(userId: x['seller_id'] as String))),
         ),
       ],
     );

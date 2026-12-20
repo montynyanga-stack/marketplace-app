@@ -6,6 +6,7 @@ import 'feed_actions.dart';
 import 'feed_post.dart';
 import 'listing_detail.dart';
 import 'reviews.dart';
+import 'verification.dart';
 
 /// Opens a person's profile. Call this from any round photo.
 void openProfile(BuildContext context, String? userId) {
@@ -295,6 +296,21 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ],
           ]),
+          if (isMe && !isVerified(prof))
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const VerifyScreen())),
+                  icon: const Icon(Icons.verified_outlined),
+                  label: const Text('Get verified'),
+                ),
+              ),
+            ),
         ]),
       ),
       const SizedBox(height: 8),

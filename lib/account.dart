@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'demo_seed.dart';
 import 'social.dart';
+import 'profile.dart';
+import 'verification.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -240,6 +242,14 @@ class _AccountTabState extends State<AccountTab> {
             icon: Icons.chat_bubble_outline,
             label: 'Messages',
             onTap: () => go(const InboxScreen())),
+        _MenuTile(
+            icon: Icons.person_outline,
+            label: 'My Profile',
+            onTap: () => go(ProfileScreen(userId: supabase.auth.currentUser!.id))),
+        _MenuTile(
+            icon: Icons.verified_outlined,
+            label: 'Get verified',
+            onTap: () => go(const VerifyScreen())),
         _MenuTile(
             icon: Icons.badge_outlined,
             label: 'Edit Profile',
