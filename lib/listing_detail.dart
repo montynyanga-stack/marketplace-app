@@ -3,7 +3,8 @@ import 'common.dart';
 import 'contact.dart';
 import 'report.dart';
 import 'reviews.dart';
-import 'shop.dart';
+import 'hire_rider.dart';
+import 'profile.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   final String listingId;
@@ -193,6 +194,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         const SizedBox(height: 16),
         ContactButtons(
             listingId: x['id'] as String, title: x['title'] as String),
+        const SizedBox(height: 12),
+        const HireRiderButton(),
         const Divider(height: 32),
         const Text('Description',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -204,7 +207,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         const SizedBox(height: 6),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: CircleAvatar(
+          leading: GestureDetector(
+              onTap: () => openProfile(context, x['seller_id'] as String?),
+              child: CircleAvatar(
               backgroundImage:
                   ((seller?['avatar_path'] as String?) ?? '').isEmpty
                       ? null
@@ -213,7 +218,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           .getPublicUrl(seller!['avatar_path'] as String)),
               child: ((seller?['avatar_path'] as String?) ?? '').isEmpty
                   ? const Icon(Icons.person)
-                  : null),
+                  : null)),
           title: Row(children: [
             Flexible(
                 child: Text((seller?['full_name'] as String?) ?? 'Seller')),
@@ -245,7 +250,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
               context,
               MaterialPageRoute(
                   builder: (_) =>
-                      ShopScreen(sellerId: x['seller_id'] as String))),
+                      ProfileScreen(userId: x['seller_id'] as String))),
         ),
       ],
     );

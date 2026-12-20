@@ -172,6 +172,26 @@ class _DemoSeedScreenState extends State<DemoSeedScreen> {
     }
   }
 
+  Future<void> confirmRemove() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove all demo listings?'),
+        content: const Text(
+            'This deletes every demo listing and its likes, comments and shares. Real listings are not touched.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (ok == true) await removeAll();
+  }
+
   Future<void> removeAll() async {
     setState(() {
       busy = true;
@@ -219,7 +239,7 @@ class _DemoSeedScreenState extends State<DemoSeedScreen> {
               child: Text('Add ${_items.length} demo listings')),
           const SizedBox(height: 12),
           OutlinedButton(
-              onPressed: busy ? null : removeAll,
+              onPressed: busy ? null : confirmRemove,
               child: const Text('Remove all demo listings')),
         ]),
       ),

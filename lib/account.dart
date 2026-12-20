@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'demo_seed.dart';
-import 'shop.dart';
+import 'social.dart';
+import 'profile.dart';
 import 'verification.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
@@ -219,10 +220,16 @@ class _AccountTabState extends State<AccountTab> {
           ),
         ),
         const SizedBox(height: 16),
-        _MenuTile(
-            icon: Icons.auto_awesome_outlined,
-            label: 'Demo listings (testing)',
-            onTap: () => go(const DemoSeedScreen())),
+        // Testing tools: only accounts listed in public.app_admins see this.
+        ValueListenableBuilder<bool>(
+          valueListenable: adminNotifier,
+          builder: (_, isAdmin, __) => isAdmin
+              ? _MenuTile(
+                  icon: Icons.auto_awesome_outlined,
+                  label: 'Demo listings (testing)',
+                  onTap: () => go(const DemoSeedScreen()))
+              : const SizedBox.shrink(),
+        ),
         _MenuTile(
             icon: Icons.favorite_border,
             label: 'Favourites',
@@ -236,10 +243,9 @@ class _AccountTabState extends State<AccountTab> {
             label: 'Messages',
             onTap: () => go(const InboxScreen())),
         _MenuTile(
-            icon: Icons.store_mall_directory_outlined,
-            label: 'My Shop',
-            onTap: () =>
-                go(ShopScreen(sellerId: supabase.auth.currentUser!.id))),
+            icon: Icons.person_outline,
+            label: 'My Profile',
+            onTap: () => go(ProfileScreen(userId: supabase.auth.currentUser!.id))),
         _MenuTile(
             icon: Icons.verified_outlined,
             label: 'Get verified',

@@ -33,6 +33,15 @@ class Photo extends StatelessWidget {
       url!,
       fit: BoxFit.cover,
       cacheWidth: 600,
+      loadingBuilder: (context, child, progress) => progress == null
+          ? child
+          : Container(
+              color: Colors.grey.shade400,
+              child: const Center(
+                  child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2)))),
       errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade300, child: const Center(child: Icon(Icons.broken_image, color: Colors.grey))),
     );
   }

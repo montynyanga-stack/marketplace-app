@@ -3,7 +3,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
-import 'shop.dart';
 import 'blocked.dart';
 import 'contact.dart';
 import 'report.dart';
@@ -11,6 +10,8 @@ import 'reviews.dart';
 import 'listing_detail.dart';
 import 'online.dart';
 import 'reactions.dart';
+import 'profile.dart';
+import 'social.dart';
 
 String timeAgo(String? iso) {
   final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
@@ -112,6 +113,7 @@ class FeedPost extends StatelessWidget {
   final Map<String, dynamic>? stats;
   final VoidCallback onHide;
   final VoidCallback onLike;
+  final void Function(String reaction)? onReact;
   final VoidCallback onComment;
   final VoidCallback? onShare;
   const FeedPost({
@@ -119,19 +121,13 @@ class FeedPost extends StatelessWidget {
     required this.post,
     required this.onHide,
     required this.onLike,
+    this.onReact,
     required this.onComment,
     this.onShare,
     this.stats,
   });
 
   String get id => post['id'] as String;
-
-  void openShop(BuildContext c) {
-    final sid = post['seller_id'] as String?;
-    if (sid == null) return;
-    Navigator.push(
-        c, MaterialPageRoute(builder: (_) => ShopScreen(sellerId: sid)));
-  }
 
   void open(BuildContext c) => Navigator.push(
       c,
@@ -150,8 +146,7 @@ class FeedPost extends StatelessWidget {
   }
 
   void copy(BuildContext c) {
-    Clipboard.setData(
-        ClipboardData(text: '${post['title']} - ${priceText(post)}\nhttps://montynyanga-stack.github.io/marketplace-app/'));
+    Clipboard.setData(ClipboardData(text: shareTextFor(post)));
     say(c, 'Link copied. Paste it to share.');
     onShare?.call();
   }
@@ -270,7 +265,13 @@ class FeedPost extends StatelessWidget {
   }
 
   // Avatar with green "online" dot (shows when the seller is online)
-  Widget avatar(BuildContext c, String ap, String? sellerId) {
+  Widget avatar(BuildContext c, String ap, String? sellerId) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openProfile(c, sellerId),
+        child: _avatarBase(c, ap, sellerId),
+      );
+
+  Widget _avatarBase(BuildContext c, String ap, String? sellerId) {
     final cs = Theme.of(c).colorScheme;
     return OnlineBadge(
       userId: sellerId,
@@ -297,7 +298,7 @@ class FeedPost extends StatelessWidget {
 
   // Pill button with icon + count: [thumb 65]
   Widget actionBtn(BuildContext c, Widget icon, int count, VoidCallback f,
-      {Color? color}) {
+      {Color? color, VoidCallback? onLongPress}) {
     final cs = Theme.of(c).colorScheme;
     final col = color ?? cs.onSurfaceVariant;
     return Material(
@@ -306,6 +307,7 @@ class FeedPost extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: f,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
           child: FittedBox(
@@ -350,6 +352,10 @@ class FeedPost extends StatelessWidget {
         .where((e) => e.isNotEmpty)
         .join(' \u2022 ');
     final liked = stats?['liked'] == true;
+    final mine =
+        stats?['my_reaction'] as String? ?? (liked ? 'like' : null);
+    var kinds = topReactions(stats?['reactions']);
+    if (kinds.isEmpty) kinds = ['like'];
     final likes = ((stats?['likes'] ?? 0) as num).toInt();
     final comments = ((stats?['comments'] ?? 0) as num).toInt();
     final shares = ((stats?['shares'] ?? 0) as num).toInt();
@@ -362,9 +368,7 @@ class FeedPost extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 0, 4),
             child: Row(children: [
-              GestureDetector(
-                  onTap: () => openShop(context),
-                  child: avatar(context, ap, post['seller_id'] as String?)),
+              avatar(context, ap, post['seller_id'] as String?),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -372,14 +376,11 @@ class FeedPost extends StatelessWidget {
                   children: [
                     Row(children: [
                       Flexible(
-                        child: GestureDetector(
-                          onTap: () => openShop(context),
-                          child: Text(name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w800)),
-                        ),
+                        child: Text(name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w800)),
                       ),
                       if (isVerified(prof)) ...[
                         const SizedBox(width: 4),
@@ -462,7 +463,7 @@ class FeedPost extends StatelessWidget {
                       MaterialPageRoute(
                           builder: (_) => ReactionsScreen(listingId: id))),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    reactionBadge(blue),
+                    reactionStack(kinds, size: 20),
                     const SizedBox(width: 6),
                     Text(
                         liked
@@ -491,12 +492,24 @@ class FeedPost extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 9),
             child: Row(children: [
-              slot(actionBtn(
-                  context,
-                  Icon(liked ? Icons.thumb_up : Icons.thumb_up_outlined),
-                  likes,
-                  onLike,
-                  color: liked ? blue : null)),
+              slot(Builder(
+                  builder: (bctx) => actionBtn(
+                        context,
+                        (mine != null && mine != 'like')
+                            ? Text(reactionEmoji[mine]!,
+                                style: const TextStyle(fontSize: 16, height: 1))
+                            : Icon(liked
+                                ? Icons.thumb_up
+                                : Icons.thumb_up_outlined),
+                        likes,
+                        onLike,
+                        color: liked ? blue : null,
+                        onLongPress: () async {
+                          final r =
+                              await showReactionPicker(bctx, current: mine);
+                          if (r != null) onReact?.call(r);
+                        },
+                      ))),
               slot(actionBtn(context, const Icon(Icons.chat_bubble_outline),
                   comments, onComment)),
               slot(actionBtn(
