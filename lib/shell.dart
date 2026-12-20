@@ -11,6 +11,7 @@ import 'favourites.dart';
 import 'online.dart';
 import 'social.dart';
 import 'listing_detail.dart';
+import 'notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 bool _linkOpened = false;
@@ -27,12 +28,44 @@ class _HomeShellState extends State<HomeShell> {
   int inboxKey = 0;
   int unread = 0;
   RealtimeChannel? badgeChannel;
+  RealtimeChannel? notifChannel;
 
   @override
   void initState() {
     super.initState();
     favs.load();
     loadAdmin();
+    refreshNotifUnread();
+    final myId = supabase.auth.currentUser?.id;
+    if (myId != null) {
+      notifChannel = supabase
+          .channel('notifications-$myId')
+          .onPostgresChanges(
+              event: PostgresChangeEvent.insert,
+              schema: 'public',
+              table: 'notifications',
+              filter: PostgresChangeFilter(
+                  type: PostgresChangeFilterType.eq,
+                  column: 'user_id',
+                  value: myId),
+              callback: (p) {
+                refreshNotifUnread();
+                final kind = p.newRecord['kind'];
+                if (!mounted || kind == 'message') return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(kind == 'comment'
+                      ? 'Someone commented on your listing'
+                      : 'Someone reacted to your listing'),
+                  action: SnackBarAction(
+                      label: 'View',
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen()))),
+                ));
+              })
+          .subscribe();
+    }
     onlineTracker.start();
     // Opened from a share link (?l=<listing id>): go straight to that product.
     final linked = incomingListingId();
@@ -60,6 +93,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     if (badgeChannel != null) supabase.removeChannel(badgeChannel!);
+    if (notifChannel != null) supabase.removeChannel(notifChannel!);
     onlineTracker.stop();
     super.dispose();
   }

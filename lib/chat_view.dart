@@ -8,6 +8,7 @@ import 'emoji_panel.dart';
 import 'chat_media.dart';
 import 'chat_voice.dart';
 import 'chat_actions.dart';
+import 'notifications.dart';
 
 const _cols =
     'id, sender_id, body, created_at, read_at, media_path, media_type, media_name, media_size, reply_to, deleted_at';
@@ -125,6 +126,7 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       await supabase.rpc('mark_conversation_read',
           params: {'p_conversation': widget.conversationId});
+      markConversationNotifsRead(widget.conversationId);
     } catch (_) {}
   }
 
