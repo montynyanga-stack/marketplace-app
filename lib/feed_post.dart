@@ -9,6 +9,7 @@ import 'report.dart';
 import 'reviews.dart';
 import 'listing_detail.dart';
 import 'online.dart';
+import 'reactions.dart';
 
 String timeAgo(String? iso) {
   final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
@@ -440,15 +441,25 @@ class FeedPost extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Row(children: [
-              if (likes > 0 || liked) ...[
-                reactionBadge(blue),
-                const SizedBox(width: 6),
-                Text(
-                    liked
-                        ? (likes <= 1 ? 'You' : 'You and ${likes - 1} others')
-                        : '$likes',
-                    style: TextStyle(fontSize: 13, color: grey)),
-              ],
+              if (likes > 0 || liked)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => ReactionsScreen(listingId: id))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    reactionBadge(blue),
+                    const SizedBox(width: 6),
+                    Text(
+                        liked
+                            ? (likes <= 1
+                                ? 'You'
+                                : 'You and ${likes - 1} others')
+                            : '$likes',
+                        style: TextStyle(fontSize: 13, color: grey)),
+                  ]),
+                ),
               const Spacer(),
               if (comments > 0)
                 GestureDetector(
