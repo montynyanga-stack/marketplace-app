@@ -5,6 +5,7 @@ final supabase = Supabase.instance.client;
 
 String priceText(Map<String, dynamic> l) {
   final p = (l['price'] as num).toDouble();
+  if (p == 0) return 'Ask for price';
   final s = p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toStringAsFixed(2);
   return '${l['currency_code'] ?? 'ZMW'} $s';
 }
