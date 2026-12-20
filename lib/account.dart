@@ -8,6 +8,7 @@ import 'edit_contact.dart';
 import 'edit_profile.dart';
 import 'blocked.dart';
 import 'chat_media.dart';
+import 'favourites.dart';
 
 class AccountTab extends StatefulWidget {
   const AccountTab({super.key});
@@ -215,6 +216,10 @@ class _AccountTabState extends State<AccountTab> {
           ),
         ),
         const SizedBox(height: 16),
+        _MenuTile(
+            icon: Icons.favorite_border,
+            label: 'Favourites',
+            onTap: () => go(const FavouritesScreen())),
         _MenuTile(
             icon: Icons.storefront_outlined,
             label: 'My Listings',

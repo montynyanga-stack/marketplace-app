@@ -7,6 +7,7 @@ import 'account.dart';
 import 'chat.dart';
 import 'listings.dart';
 import 'sell.dart';
+import 'favourites.dart';
 import 'online.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -63,7 +64,7 @@ class _HomeShellState extends State<HomeShell> {
   void pick(int i) {
     setState(() {
       tab = i;
-      if (i == 1) inboxKey++;
+      if (i == 2) inboxKey++;
     });
     loadUnread();
   }
@@ -75,9 +76,14 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: tab,
         children: [
-          const DiscoverFeed(),
+          DiscoverFeed(
+            onOpenMarket: () => pick(1),
+            onOpenChats: () => pick(2),
+            onOpenAccount: () => pick(3),
+            unread: unread,
+          ),
+          const HomeTab(),
           InboxScreen(key: ValueKey(inboxKey)),
-          FavouritesTab(active: tab == 2),
           const AccountTab(),
         ],
       ),
@@ -102,19 +108,18 @@ class _HomeShellState extends State<HomeShell> {
           children: [
             Expanded(
               child: _NavItem(
-                icon: Icons.explore_outlined,
-                selectedIcon: Icons.explore,
-                label: 'Discover',
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home,
+                label: 'Home',
                 selected: tab == 0,
                 onTap: () => pick(0),
               ),
             ),
             Expanded(
               child: _NavItem(
-                icon: Icons.chat_bubble_outline,
-                selectedIcon: Icons.chat_bubble,
-                label: 'Messages',
-                badge: unread,
+                icon: Icons.storefront_outlined,
+                selectedIcon: Icons.storefront,
+                label: 'Market',
                 selected: tab == 1,
                 onTap: () => pick(1),
               ),
@@ -133,9 +138,10 @@ class _HomeShellState extends State<HomeShell> {
             ),
             Expanded(
               child: _NavItem(
-                icon: Icons.favorite_border,
-                selectedIcon: Icons.favorite,
-                label: 'Favourites',
+                icon: Icons.chat_bubble_outline,
+                selectedIcon: Icons.chat_bubble,
+                label: 'Chats',
+                badge: unread,
                 selected: tab == 2,
                 onTap: () => pick(2),
               ),
@@ -211,136 +217,6 @@ class _NavItem extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class FavouritesTab extends StatefulWidget {
-  final bool active;
-
-  const FavouritesTab({
-    super.key,
-    required this.active,
-  });
-
-  @override
-  State<FavouritesTab> createState() => _FavouritesTabState();
-}
-
-class _FavouritesTabState extends State<FavouritesTab> {
-  List<Map<String, dynamic>> items = [];
-  bool loading = true;
-  String? error;
-
-  @override
-  void initState() {
-    super.initState();
-    favs.addListener(_onFavsChanged);
-    load();
-  }
-
-  @override
-  void dispose() {
-    favs.removeListener(_onFavsChanged);
-    super.dispose();
-  }
-
-  void _onFavsChanged() {
-    if (widget.active) load();
-  }
-
-  @override
-  void didUpdateWidget(covariant FavouritesTab old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) load();
-  }
-
-  Future<void> load() async {
-    try {
-      final blocked = await loadBlockedIds();
-
-      final rows = await supabase
-          .from('favourites')
-          .select('created_at, listings($listingCols, seller_id)')
-          .order('created_at', ascending: false);
-
-      final list = <Map<String, dynamic>>[];
-
-      for (final r in rows) {
-        final l = r['listings'];
-        if (l is Map<String, dynamic> &&
-            !blocked.contains(l['seller_id'])) {
-          list.add(l);
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          items = list;
-          error = null;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => error = 'Could not load favourites.');
-      }
-    } finally {
-      if (mounted) {
-        setState(() => loading = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text(
-              'Favourites',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          Expanded(
-            child: loading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
-                : error != null
-                    ? Center(
-                        child: Text(
-                          error!,
-                          textAlign: TextAlign.center,
-                        ),
-                      )
-                    : items.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'Tap the heart on a listing to save it.',
-                            ),
-                          )
-                        : GridView.builder(
-                            padding: const EdgeInsets.all(8),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              childAspectRatio: 0.78,
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 8,
-                            ),
-                            itemCount: items.length,
-                            itemBuilder: (context, i) =>
-                                ListingCard(listing: items[i]),
-                          ),
-          ),
-        ],
       ),
     );
   }

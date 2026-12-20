@@ -3,11 +3,23 @@ import 'common.dart';
 import 'blocked.dart';
 import 'feed_post.dart';
 import 'sell.dart';
+import 'favourites.dart';
+import 'my_listings.dart';
 import 'comments.dart';
 import 'home_tab.dart' show categoryIcon;
 
 class DiscoverFeed extends StatefulWidget {
-  const DiscoverFeed({super.key});
+  final VoidCallback? onOpenMarket;
+  final VoidCallback? onOpenChats;
+  final VoidCallback? onOpenAccount;
+  final int unread;
+  const DiscoverFeed({
+    super.key,
+    this.onOpenMarket,
+    this.onOpenChats,
+    this.onOpenAccount,
+    this.unread = 0,
+  });
 
   @override
   State<DiscoverFeed> createState() => _DiscoverFeedState();
@@ -250,43 +262,130 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     );
   }
 
-  Widget header(ColorScheme cs) {
-    final av = myAvatar ?? '';
+  // ---------- Header: logo + name on the left, compact icon buttons ----------
+  Widget roundBtn(ColorScheme cs, IconData icon, VoidCallback f,
+      {int badge = 0, String? tip}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 4),
+      padding: const EdgeInsets.only(left: 8),
+      child: Material(
+        color: cs.primaryContainer.withOpacity(0.6),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: f,
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Center(
+              child: Badge(
+                isLabelVisible: badge > 0,
+                label: Text(badge > 99 ? '99+' : '$badge'),
+                child: Icon(icon, size: 22, color: cs.onSurface),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget header(ColorScheme cs) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 10, 6),
       child: Row(children: [
-        Icon(Icons.shopping_bag_outlined, size: 36, color: cs.primary),
-        const SizedBox(width: 8),
+        Image.asset(
+          'savanna-icon-foreground.png',
+          height: 34,
+          width: 34,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              Icon(Icons.shopping_bag_outlined, size: 30, color: cs.primary),
+        ),
+        const SizedBox(width: 6),
         Expanded(
-          child: Text('MarketPlace',
+          child: Text('Savanna',
               style: TextStyle(
-                  fontSize: 26,
+                  fontSize: 25,
                   fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
                   color: cs.primary)),
         ),
-        IconButton(
-          icon: const Icon(Icons.search, size: 30),
-          onPressed: () => setState(() => showSearch = !showSearch),
-        ),
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: cs.primaryContainer,
-          backgroundImage: av.isEmpty
-              ? null
-              : NetworkImage(supabase.storage.from('avatars').getPublicUrl(av)),
-          child: av.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
-        ),
+        roundBtn(cs, Icons.add, () => openComposer()),
+        roundBtn(cs, Icons.search,
+            () => setState(() => showSearch = !showSearch)),
+        roundBtn(cs, Icons.messenger_outline,
+            () => widget.onOpenChats?.call(),
+            badge: widget.unread),
       ]),
     );
   }
 
+  // ---------- Top icon bar (every destination here is a real screen) ----------
+  Widget topNavItem(ColorScheme cs, IconData icon, IconData selIcon,
+      bool selected, VoidCallback f) {
+    return Expanded(
+      child: InkWell(
+        onTap: f,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                  color: selected ? cs.primary : Colors.transparent,
+                  width: 3),
+            ),
+          ),
+          child: Icon(selected ? selIcon : icon,
+              size: 25,
+              color: selected ? cs.primary : cs.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+
+  Widget topNav(ColorScheme cs) {
+    return Material(
+      color: cs.surface,
+      child: Container(
+        height: 46,
+        decoration: BoxDecoration(
+          border: Border(
+              bottom: BorderSide(color: cs.outlineVariant, width: 0.6)),
+        ),
+        child: Row(children: [
+          topNavItem(cs, Icons.home_outlined, Icons.home, true, () {
+            if (scrollCtrl.hasClients) {
+              scrollCtrl.animateTo(0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut);
+            }
+          }),
+          topNavItem(cs, Icons.storefront_outlined, Icons.storefront, false,
+              () => widget.onOpenMarket?.call()),
+          topNavItem(cs, Icons.favorite_border, Icons.favorite, false,
+              () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const FavouritesScreen()))),
+          topNavItem(cs, Icons.sell_outlined, Icons.sell, false,
+              () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const MyListingsScreen()))),
+          topNavItem(cs, Icons.person_outline, Icons.person, false,
+              () => widget.onOpenAccount?.call()),
+        ]),
+      ),
+    );
+  }
+
+  // ---------- Composer ----------
   Widget composer(ColorScheme cs) {
     final av = myAvatar ?? '';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       child: Row(children: [
         CircleAvatar(
-          radius: 22,
+          radius: 20,
           backgroundColor: cs.primaryContainer,
           backgroundImage: av.isEmpty
               ? null
@@ -296,32 +395,30 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         const SizedBox(width: 10),
         Expanded(
           child: InkWell(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(22),
             onTap: () => openComposer(),
             child: Container(
-              height: 46,
+              height: 40,
               alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: cs.outlineVariant),
+                color: cs.primaryContainer.withOpacity(0.45),
+                borderRadius: BorderRadius.circular(22),
               ),
-              child: Text("What are you selling?",
-                  style: TextStyle(
-                      fontSize: 16, color: cs.onSurfaceVariant)),
+              child: Text('What are you selling?',
+                  style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant)),
             ),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 6),
         InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           onTap: () => openComposer(photos: true),
           child: const Padding(
-            padding: EdgeInsets.all(6),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.photo_library, color: Colors.green, size: 28),
-              Text('Photo', style: TextStyle(fontSize: 12)),
+              Icon(Icons.photo_library, color: Colors.green, size: 24),
+              Text('Photo', style: TextStyle(fontSize: 11)),
             ]),
           ),
         ),
@@ -331,7 +428,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
 
   Widget searchBox(ColorScheme cs) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
       child: TextField(
         controller: searchCtrl,
         autofocus: true,
@@ -340,38 +437,59 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         decoration: InputDecoration(
           hintText: 'Search for products...',
           prefixIcon: const Icon(Icons.search),
+          isDense: true,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(24),
             borderSide: BorderSide(color: cs.outlineVariant),
           ),
-          contentPadding: EdgeInsets.zero,
         ),
       ),
     );
   }
+
+  // Thin band between sections (like Facebook's grey separators)
+  Widget band(ColorScheme cs) =>
+      Container(height: 8, color: cs.outlineVariant.withOpacity(0.35));
+
+  // ---------- Future: Stories ----------
+  // Stories need their own table, so nothing is shown yet. When that exists,
+  // return the horizontal stories list here as slivers.
+  List<Widget> storySlivers(ColorScheme cs) => const [];
+
+  // ---------- Future: ordinary social posts ----------
+  // The feed only holds marketplace listings today. When a posts table is
+  // added, branch on the row type here and return a social post card.
+  Widget buildPost(Map<String, dynamic> p) => FeedPost(
+        key: ValueKey(p['id']),
+        post: p,
+        stats: seeing(p['id'] as String),
+        onLike: () => toggleLike(p['id'] as String),
+        onComment: () => openComments(p['id'] as String),
+        onHide: () => setState(() => hidden.add(p['id'] as String)),
+      );
 
   Widget chip(ColorScheme cs, IconData icon, String label, bool on,
       VoidCallback f) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(20),
         onTap: f,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: on ? cs.primary : cs.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(26),
+            color: on ? cs.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: on ? cs.primary : cs.outlineVariant),
           ),
           child: Row(children: [
-            Icon(icon, size: 20, color: on ? cs.onPrimary : null),
+            Icon(icon, size: 17, color: on ? cs.onPrimary : cs.onSurface),
             const SizedBox(width: 6),
             Text(label,
                 style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: on ? cs.onPrimary : null)),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: on ? cs.onPrimary : cs.onSurface)),
           ]),
         ),
       ),
@@ -380,56 +498,17 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
 
   Widget chips(ColorScheme cs) {
     return SizedBox(
-      height: 48,
+      height: 46,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
         children: [
-          chip(cs, Icons.explore, 'Discover', catId == null, () {
+          chip(cs, Icons.dynamic_feed, 'All', catId == null, () {
             searchCtrl.clear();
             setCat(null, 'Categories');
           }),
-          chip(cs, Icons.auto_awesome_outlined, 'For You', false,
-              () => say('Coming soon.')),
-          chip(cs, Icons.people_outline, 'Following', false,
-              () => say('Coming soon.')),
           chip(cs, Icons.grid_view, catName, catId != null, pickCategory),
         ],
-      ),
-    );
-  }
-
-  Widget banner(ColorScheme cs) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cs.primaryContainer,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(children: [
-          const Icon(Icons.verified, color: Colors.blue, size: 46),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Get Verified as a Seller',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                Text(
-                    "Upload your NRC, selfie and other details to prove you're real. Only K10!",
-                    style: TextStyle(fontSize: 12.5)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            onPressed: () => say('Verification is coming soon.'),
-            child: const Text('Get Verified'),
-          ),
-        ]),
       ),
     );
   }
@@ -456,14 +535,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     if (shown.isEmpty) return notice('No posts found.\nPull down to refresh.');
     return SliverList(
       delegate: SliverChildBuilderDelegate(
-        (context, i) => FeedPost(
-          key: ValueKey(shown[i]['id']),
-          post: shown[i],
-          stats: seeing(shown[i]['id'] as String),
-          onLike: () => toggleLike(shown[i]['id'] as String),
-          onComment: () => openComments(shown[i]['id'] as String),
-          onHide: () => setState(() => hidden.add(shown[i]['id'] as String)),
-        ),
+        (context, i) => buildPost(shown[i]),
         childCount: shown.length,
       ),
     );
@@ -482,9 +554,13 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           slivers: [
             SliverToBoxAdapter(child: header(cs)),
             if (showSearch) SliverToBoxAdapter(child: searchBox(cs)),
+            SliverPersistentHeader(
+                pinned: true, delegate: _PinnedBar(46, topNav(cs))),
             SliverToBoxAdapter(child: composer(cs)),
+            SliverToBoxAdapter(child: band(cs)),
+            ...storySlivers(cs),
             SliverToBoxAdapter(child: chips(cs)),
-            SliverToBoxAdapter(child: banner(cs)),
+            SliverToBoxAdapter(child: band(cs)),
             feed(),
             if (loadingMore)
               const SliverToBoxAdapter(
@@ -497,10 +573,29 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
                           child: CircularProgressIndicator(strokeWidth: 2))),
                 ),
               ),
-            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+            const SliverToBoxAdapter(child: SizedBox(height: 60)),
           ],
         ),
       ),
     );
   }
+}
+
+class _PinnedBar extends SliverPersistentHeaderDelegate {
+  final double height;
+  final Widget child;
+  _PinnedBar(this.height, this.child);
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+          BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      child;
+
+  @override
+  bool shouldRebuild(covariant _PinnedBar old) => true;
 }
