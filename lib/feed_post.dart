@@ -111,12 +111,14 @@ class FeedPost extends StatelessWidget {
   final VoidCallback onHide;
   final VoidCallback onLike;
   final VoidCallback onComment;
+  final VoidCallback? onShare;
   const FeedPost({
     super.key,
     required this.post,
     required this.onHide,
     required this.onLike,
     required this.onComment,
+    this.onShare,
     this.stats,
   });
 
@@ -140,8 +142,9 @@ class FeedPost extends StatelessWidget {
 
   void copy(BuildContext c) {
     Clipboard.setData(
-        ClipboardData(text: '${post['title']} - ${priceText(post)}'));
-    say(c, 'Copied');
+        ClipboardData(text: '${post['title']} - ${priceText(post)}\nhttps://montynyanga-stack.github.io/marketplace-app/'));
+    say(c, 'Link copied. Paste it to share.');
+    onShare?.call();
   }
 
   Future<void> block(BuildContext c) async {

@@ -13,6 +13,7 @@ Future<void> showCommentsSheet(
   int likes = 0,
   bool liked = false,
   Future<void> Function()? onLike,
+  VoidCallback? onShare,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -33,6 +34,7 @@ Future<void> showCommentsSheet(
         likes: likes,
         liked: liked,
         onLike: onLike,
+        onShare: onShare,
       ),
     ),
   );
@@ -66,6 +68,7 @@ class _CommentsSheet extends StatefulWidget {
   final int likes;
   final bool liked;
   final Future<void> Function()? onLike;
+  final VoidCallback? onShare;
   const _CommentsSheet({
     required this.scroll,
     required this.listingId,
@@ -74,6 +77,7 @@ class _CommentsSheet extends StatefulWidget {
     required this.likes,
     required this.liked,
     required this.onLike,
+    required this.onShare,
   });
 
   @override
@@ -404,7 +408,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
             IconButton(
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: widget.shareText));
-                say('Copied');
+                say('Link copied. Paste it to share.');
+                widget.onShare?.call();
               },
               icon: Transform.flip(
                   flipX: true,
