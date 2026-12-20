@@ -3,6 +3,7 @@ import 'chat_view.dart';
 import 'common.dart';
 import 'feed_post.dart' show shortAgo;
 import 'listing_detail.dart';
+import 'profile.dart';
 import 'social.dart';
 
 /// Number of unread notifications (shown on the bell).
@@ -236,7 +237,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               leading: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
-                                  CircleAvatar(
+                                  GestureDetector(
+                                    onTap: () => openProfile(
+                                        context, n['actor_id'] as String?),
+                                    child: CircleAvatar(
                                     radius: 24,
                                     backgroundColor: cs.primaryContainer,
                                     backgroundImage: ap.isEmpty
@@ -247,7 +251,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     child: ap.isEmpty
                                         ? Icon(Icons.person, color: cs.primary)
                                         : null,
-                                  ),
+                                  )),
                                   Positioned(
                                     right: -4,
                                     bottom: -4,

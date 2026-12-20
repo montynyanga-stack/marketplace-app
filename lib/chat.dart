@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'chat_view.dart';
+import 'profile.dart';
 
 export 'chat_view.dart';
 
@@ -63,11 +64,16 @@ Future<Map<String, String>> loadNames(Iterable<String> ids) async {
   };
 }
 
-Widget avatar(String name, [String? id]) => CircleAvatar(
-    backgroundImage: photoOf(id) == null ? null : NetworkImage(photoOf(id)!),
-    child: photoOf(id) != null
-        ? null
-        : Text(name.isEmpty ? '?' : name[0].toUpperCase()));
+Widget avatar(String name, [String? id]) => Builder(
+    builder: (context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openProfile(context, id),
+        child: CircleAvatar(
+            backgroundImage:
+                photoOf(id) == null ? null : NetworkImage(photoOf(id)!),
+            child: photoOf(id) != null
+                ? null
+                : Text(name.isEmpty ? '?' : name[0].toUpperCase()))));
 
 bool emojiOnly(String s) {
   final t = s.trim();

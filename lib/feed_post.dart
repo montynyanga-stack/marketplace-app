@@ -10,6 +10,7 @@ import 'reviews.dart';
 import 'listing_detail.dart';
 import 'online.dart';
 import 'reactions.dart';
+import 'profile.dart';
 import 'social.dart';
 
 String timeAgo(String? iso) {
@@ -264,7 +265,13 @@ class FeedPost extends StatelessWidget {
   }
 
   // Avatar with green "online" dot (shows when the seller is online)
-  Widget avatar(BuildContext c, String ap, String? sellerId) {
+  Widget avatar(BuildContext c, String ap, String? sellerId) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openProfile(c, sellerId),
+        child: _avatarBase(c, ap, sellerId),
+      );
+
+  Widget _avatarBase(BuildContext c, String ap, String? sellerId) {
     final cs = Theme.of(c).colorScheme;
     return OnlineBadge(
       userId: sellerId,

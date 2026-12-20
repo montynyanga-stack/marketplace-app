@@ -6,6 +6,7 @@ import 'sell.dart';
 import 'comments.dart';
 import 'social.dart';
 import 'notifications.dart';
+import 'profile.dart';
 import 'home_tab.dart' show categoryIcon;
 
 class DiscoverFeed extends StatefulWidget {
@@ -382,14 +383,16 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       child: Row(children: [
-        CircleAvatar(
+        GestureDetector(
+          onTap: () => openProfile(context, supabase.auth.currentUser?.id),
+          child: CircleAvatar(
           radius: 20,
           backgroundColor: cs.primaryContainer,
           backgroundImage: av.isEmpty
               ? null
               : NetworkImage(supabase.storage.from('avatars').getPublicUrl(av)),
           child: av.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
-        ),
+        )),
         const SizedBox(width: 10),
         Expanded(
           child: InkWell(
