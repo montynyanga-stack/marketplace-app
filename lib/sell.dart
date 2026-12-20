@@ -5,7 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 
 class SellScreen extends StatefulWidget {
-  const SellScreen({super.key});
+  final bool startWithPhotos;
+  const SellScreen({super.key, this.startWithPhotos = false});
 
   @override
   State<SellScreen> createState() => _SellScreenState();
@@ -36,10 +37,15 @@ class _SellScreenState extends State<SellScreen> {
   bool fieldsLoading = false;
   String? error;
   String step = '';
+  String myName = '';
+  String? myAvatar;
 
   @override
   void initState() {
     super.initState();
+    titleCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
     loadLists();
   }
 
@@ -72,7 +78,19 @@ class _SellScreenState extends State<SellScreen> {
       locs = List<Map<String, dynamic>>.from(l);
       final parents = allCats.map((x) => x['parent_id']).toSet();
       leafCats = allCats.where((x) => !parents.contains(x['id'])).toList();
+      try {
+        final me = await supabase
+            .from('profiles')
+            .select('full_name, business_name, avatar_path')
+            .eq('id', supabase.auth.currentUser!.id)
+            .maybeSingle();
+        final biz = (me?['business_name'] as String?)?.trim() ?? '';
+        final name = (me?['full_name'] as String?)?.trim() ?? '';
+        myName = biz.isNotEmpty ? biz : name;
+        myAvatar = me?['avatar_path'] as String?;
+      } catch (_) {}
       if (mounted) setState(() => ready = true);
+      if (mounted && widget.startWithPhotos) pickPhotos();
     } catch (e) {
       if (mounted) setState(() => error = 'Could not load form data.');
     }
@@ -290,7 +308,7 @@ class _SellScreenState extends State<SellScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Listing published!')));
-        Navigator.pop(context);
+        Navigator.pop(context, true);
       }
     } catch (e) {
       if (lid != null) {
@@ -345,12 +363,210 @@ class _SellScreenState extends State<SellScreen> {
     return Padding(padding: const EdgeInsets.only(bottom: 12), child: w);
   }
 
+  static const conditionLabels = {
+    'new': 'New',
+    'like_new': 'Like new',
+    'used': 'Used',
+    'refurbished': 'Refurbished',
+  };
+
+  String? get locName {
+    for (final x in locs) {
+      if (x['id'] == locId) return x['name'] as String;
+    }
+    return null;
+  }
+
+  Future<void> pickFromSheet(
+      String title, List<MapEntry<String, String>> options, String? current,
+      void Function(String) onPick) async {
+    final h = MediaQuery.of(context).size.height;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: h * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final o in options)
+                      ListTile(
+                        title: Text(o.value),
+                        trailing: o.key == current
+                            ? const Icon(Icons.check, color: Colors.blue)
+                            : null,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          onPick(o.key);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void chooseCategory() => pickFromSheet(
+        'Choose a category',
+        [for (final x in leafCats) MapEntry(x['id'] as String, catLabel(x))],
+        catId,
+        (id) => onCategory(id),
+      );
+
+  void chooseArea() => pickFromSheet(
+        'Choose an area',
+        [for (final x in locs) MapEntry(x['id'] as String, x['name'] as String)],
+        locId,
+        (id) => setState(() => locId = id),
+      );
+
+  void chooseCondition() => pickFromSheet(
+        'Condition',
+        [for (final e in conditionLabels.entries) MapEntry(e.key, e.value)],
+        condition,
+        (v) => setState(() => condition = v),
+      );
+
+  Future<void> choosePrice() async {
+    final ctrl = TextEditingController(text: priceCtrl.text);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Price'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+              prefixText: 'ZMW ', border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Done')),
+        ],
+      ),
+    );
+    final text = ctrl.text.trim();
+    if (ok == true && mounted) setState(() => priceCtrl.text = text);
+  }
+
+  Widget optionRow(IconData icon, Color color, String label,
+      {String? value, VoidCallback? onTap}) {
+    return ListTile(
+      leading: Icon(icon, color: color, size: 28),
+      title: Text(label, style: const TextStyle(fontSize: 17)),
+      subtitle: value == null ? null : Text(value),
+      trailing: value == null ? null : const Icon(Icons.chevron_right),
+      onTap: busy ? null : onTap,
+    );
+  }
+
+  Widget photoStrip() {
+    if (photos.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 104,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        children: [
+          for (var i = 0; i < photos.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(photos[i],
+                        width: 92,
+                        height: 92,
+                        fit: BoxFit.cover,
+                        cacheWidth: 200),
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: InkWell(
+                      onTap: () => setState(() => photos.removeAt(i)),
+                      child: const CircleAvatar(
+                          radius: 11,
+                          backgroundColor: Colors.black54,
+                          child:
+                              Icon(Icons.close, size: 14, color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (photos.length < 10)
+            InkWell(
+              onTap: busy ? null : pickPhotos,
+              child: Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.add_photo_alternate_outlined),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final c = cat;
     final showBulk = bulk || (c != null && c['requires_bulk'] == true);
+    final canPost = !busy && titleCtrl.text.trim().length >= 3;
+    final av = myAvatar ?? '';
     return Scaffold(
-      appBar: AppBar(title: const Text('Sell something')),
+      appBar: AppBar(
+        title: const Text('Create post'),
+        actions: [
+          TextButton(
+            onPressed: canPost ? submit : null,
+            child: const Text('Post',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+      bottomNavigationBar: !ready
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton(
+                  onPressed: canPost ? submit : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(busy ? step : 'Post',
+                        style: const TextStyle(fontSize: 17)),
+                  ),
+                ),
+              ),
+            ),
       body: !ready
           ? Center(
               child: error != null
@@ -358,174 +574,165 @@ class _SellScreenState extends State<SellScreen> {
                       padding: const EdgeInsets.all(24), child: Text(error!))
                   : const CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.only(top: 8, bottom: 16),
               children: [
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(
-                      labelText: 'Title', border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  value: catId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                      labelText: 'Category', border: OutlineInputBorder()),
-                  items: [
-                    for (final x in leafCats)
-                      DropdownMenuItem(
-                          value: x['id'] as String,
-                          child: Text(catLabel(x),
-                              overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: onCategory,
-                ),
-                const SizedBox(height: 12),
-                if (fieldsLoading)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                for (final f in fields) attrField(f),
-                TextField(
-                  controller: priceCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                      labelText: 'Price (ZMW)', border: OutlineInputBorder()),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Negotiable'),
-                  value: negotiable,
-                  onChanged: (v) => setState(() => negotiable = v),
-                ),
-                if (c != null && c['uses_condition'] == true) ...[
-                  DropdownButtonFormField<String>(
-                    value: condition,
-                    decoration: const InputDecoration(
-                        labelText: 'Condition', border: OutlineInputBorder()),
-                    items: const [
-                      DropdownMenuItem(value: 'new', child: Text('New')),
-                      DropdownMenuItem(
-                          value: 'like_new', child: Text('Like new')),
-                      DropdownMenuItem(value: 'used', child: Text('Used')),
-                      DropdownMenuItem(
-                          value: 'refurbished', child: Text('Refurbished')),
-                    ],
-                    onChanged: (v) => setState(() => condition = v ?? 'used'),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (c != null && c['requires_bulk'] != true)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Sell in bulk'),
-                    value: bulk,
-                    onChanged: (v) => setState(() => bulk = v),
-                  ),
-                if (showBulk) ...[
-                  TextField(
-                    controller: minQtyCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Minimum order quantity',
-                        border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: unitCtrl,
-                    decoration: const InputDecoration(
-                        labelText: 'Unit (e.g. bag, box)',
-                        border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                DropdownButtonFormField<String>(
-                  value: locId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                      labelText: 'Area', border: OutlineInputBorder()),
-                  items: [
-                    for (final x in locs)
-                      DropdownMenuItem(
-                          value: x['id'] as String,
-                          child: Text(x['name'] as String)),
-                  ],
-                  onChanged: (v) => setState(() => locId = v),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: descCtrl,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                      labelText: 'Description',
-                      alignLabelWithHint: true,
-                      border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 16),
-                Text('Photos (${photos.length}/10)',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var i = 0; i < photos.length; i++)
-                      Stack(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: cs.primaryContainer,
+                      backgroundImage: av.isEmpty
+                          ? null
+                          : NetworkImage(supabase.storage
+                              .from('avatars')
+                              .getPublicUrl(av)),
+                      child: av.isEmpty
+                          ? Icon(Icons.person, color: cs.primary)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ClipRRect(
+                          Text(myName.isEmpty ? 'You' : myName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 4),
+                          InkWell(
                             borderRadius: BorderRadius.circular(8),
-                            child: Image.memory(photos[i],
-                                width: 90,
-                                height: 90,
-                                fit: BoxFit.cover,
-                                cacheWidth: 200),
-                          ),
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            child: InkWell(
-                              onTap: () => setState(() => photos.removeAt(i)),
-                              child: const CircleAvatar(
-                                  radius: 11,
-                                  backgroundColor: Colors.black54,
-                                  child: Icon(Icons.close,
-                                      size: 14, color: Colors.white)),
+                            onTap: busy ? null : chooseArea,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: cs.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.location_on, size: 16),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(locName ?? 'Choose area',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w600)),
+                                  ),
+                                  const Icon(Icons.arrow_drop_down, size: 20),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    if (photos.length < 10)
-                      InkWell(
-                        onTap: busy ? null : pickPhotos,
-                        child: Container(
-                          width: 90,
-                          height: 90,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(Icons.add_a_photo_outlined),
-                        ),
-                      ),
-                  ],
+                    ),
+                  ]),
                 ),
-                if (error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(error!,
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.error)),
-                ],
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: busy ? null : submit,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(busy ? step : 'Publish listing'),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Text(error!, style: TextStyle(color: cs.error)),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: TextField(
+                    controller: titleCtrl,
+                    textCapitalization: TextCapitalization.sentences,
+                    style:
+                        const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+                    decoration: const InputDecoration(
+                      hintText: 'What are you selling?',
+                      border: InputBorder.none,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextField(
+                    controller: descCtrl,
+                    maxLines: null,
+                    minLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: const InputDecoration(
+                      hintText: 'Describe your product (optional)',
+                      border: InputBorder.none,
+                    ),
+                  ),
+                ),
+                photoStrip(),
+                const Divider(height: 24),
+                optionRow(Icons.photo_library, Colors.green,
+                    'Photos (${photos.length}/10)',
+                    onTap: pickPhotos),
+                optionRow(Icons.category_outlined, Colors.blue, 'Category',
+                    value: c == null ? 'Choose a category' : catLabel(c),
+                    onTap: chooseCategory),
+                optionRow(Icons.sell_outlined, Colors.orange, 'Price',
+                    value: priceCtrl.text.trim().isEmpty
+                        ? 'Add a price (ZMW)'
+                        : 'ZMW ${priceCtrl.text.trim()}',
+                    onTap: choosePrice),
+                optionRow(Icons.location_on, Colors.red, 'Area',
+                    value: locName ?? 'Choose an area', onTap: chooseArea),
+                if (c != null && c['uses_condition'] == true)
+                  optionRow(Icons.star_outline, Colors.amber, 'Condition',
+                      value: conditionLabels[condition] ?? condition,
+                      onTap: chooseCondition),
+                SwitchListTile(
+                  secondary: const Icon(Icons.price_change_outlined,
+                      color: Colors.purple, size: 28),
+                  title:
+                      const Text('Negotiable', style: TextStyle(fontSize: 17)),
+                  value: negotiable,
+                  onChanged: busy ? null : (v) => setState(() => negotiable = v),
+                ),
+                if (c != null && c['requires_bulk'] != true)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.inventory_2_outlined,
+                        color: Colors.teal, size: 28),
+                    title: const Text('Sell in bulk',
+                        style: TextStyle(fontSize: 17)),
+                    value: bulk,
+                    onChanged: busy ? null : (v) => setState(() => bulk = v),
+                  ),
+                if (showBulk || fieldsLoading || fields.isNotEmpty)
+                  const Divider(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (fieldsLoading)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      for (final f in fields) attrField(f),
+                      if (showBulk) ...[
+                        TextField(
+                          controller: minQtyCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'Minimum order quantity',
+                              border: OutlineInputBorder()),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: unitCtrl,
+                          decoration: const InputDecoration(
+                              labelText: 'Unit (e.g. bag, box)',
+                              border: OutlineInputBorder()),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
     );
