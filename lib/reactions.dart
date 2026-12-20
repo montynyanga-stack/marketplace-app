@@ -50,7 +50,7 @@ class _ReactionsScreenState extends State<ReactionsScreen> {
     try {
       final rows = await supabase
           .from('listing_likes')
-          .select('user_id, created_at, profiles(full_name, avatar_path)')
+          .select('user_id, reaction, created_at, profiles(full_name, avatar_path)')
           .eq('listing_id', widget.listingId)
           .order('created_at', ascending: false)
           .limit(500);

@@ -4,6 +4,7 @@ import 'blocked.dart';
 import 'feed_post.dart';
 import 'sell.dart';
 import 'comments.dart';
+import 'social.dart';
 import 'home_tab.dart' show categoryIcon;
 
 class DiscoverFeed extends StatefulWidget {
@@ -156,16 +157,24 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
 
   Future<void> loadCounts(List<Map<String, dynamic>> list) async {
     if (list.isEmpty) return;
+    final ids = list.map((e) => e['id']).toList();
+    dynamic rows;
     try {
-      final rows = await supabase.rpc('feed_counts',
-          params: {'p_ids': list.map((e) => e['id']).toList()});
-      if (!mounted) return;
-      setState(() {
-        for (final r in (rows as List)) {
-          counts['${r['listing_id']}'] = Map<String, dynamic>.from(r as Map);
-        }
-      });
-    } catch (_) {}
+      rows = await supabase.rpc('feed_counts_v2', params: {'p_ids': ids});
+    } catch (_) {
+      // Older database without the v2 function: fall back to plain counts.
+      try {
+        rows = await supabase.rpc('feed_counts', params: {'p_ids': ids});
+      } catch (_) {
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      for (final r in (rows as List)) {
+        counts['${r['listing_id']}'] = Map<String, dynamic>.from(r as Map);
+      }
+    });
   }
 
   Future<void> recordView(String id) async {
@@ -179,32 +188,44 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     return counts[id];
   }
 
-  Future<void> toggleLike(String id) async {
+  // Tapping Like: remove my reaction if I have one, otherwise Like.
+  Future<void> toggleLike(String id) {
+    final c = counts[id];
+    final mine =
+        c?['my_reaction'] as String? ?? (c?['liked'] == true ? 'like' : null);
+    return react(id, mine ?? 'like');
+  }
+
+  // Sets a reaction. Choosing the one I already have removes it.
+  Future<void> react(String id, String reaction) async {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return;
     final c = counts[id] ??
-        {'likes': 0, 'comments': 0, 'views': 0, 'liked': false};
-    final had = c['liked'] == true;
-    setState(() => counts[id] = {
-          ...c,
-          'liked': !had,
-          'likes': (c['likes'] as num).toInt() + (had ? -1 : 1),
-        });
+        {'likes': 0, 'comments': 0, 'views': 0, 'shares': 0, 'liked': false};
+    final prev =
+        c['my_reaction'] as String? ?? (c['liked'] == true ? 'like' : null);
+    final removing = prev == reaction;
+    setState(() => counts[id] = applyReaction(c, reaction));
     try {
-      if (had) {
+      if (removing) {
         await supabase
             .from('listing_likes')
             .delete()
             .eq('listing_id', id)
             .eq('user_id', uid);
+      } else if (prev == null) {
+        await supabase.from('listing_likes').insert(
+            {'listing_id': id, 'user_id': uid, 'reaction': reaction});
       } else {
         await supabase
             .from('listing_likes')
-            .insert({'listing_id': id, 'user_id': uid});
+            .update({'reaction': reaction})
+            .eq('listing_id', id)
+            .eq('user_id', uid);
       }
     } catch (_) {
       if (mounted) setState(() => counts[id] = c);
-      say('Could not update like.');
+      say('Could not update reaction.');
     }
   }
 
@@ -221,21 +242,24 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
       await supabase
           .from('listing_shares')
           .insert({'listing_id': id, 'user_id': uid});
+      // Re-read the real count only after the share is saved, so the number
+      // never jumps back.
+      await loadCounts([
+        {'id': id}
+      ]);
     } catch (_) {}
   }
 
   void openComments(Map<String, dynamic> p) {
     final id = p['id'] as String;
-    final c = counts[id];
     showCommentsSheet(
       context,
       listingId: id,
       sellerId: p['seller_id'] as String?,
-      shareText: '${p['title']} - ${priceText(p)}\nhttps://montynyanga-stack.github.io/marketplace-app/',
+      shareText: shareTextFor(p),
       onShare: () => recordShare(id),
-      likes: ((c?['likes'] ?? 0) as num).toInt(),
-      liked: c?['liked'] == true,
-      onLike: () => toggleLike(id),
+      stats: counts[id],
+      onReact: (r) => react(id, r),
     ).then((_) => loadCounts(posts));
   }
 
@@ -426,6 +450,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         post: p,
         stats: seeing(p['id'] as String),
         onLike: () => toggleLike(p['id'] as String),
+        onReact: (r) => react(p['id'] as String, r),
         onComment: () => openComments(p),
         onShare: () => recordShare(p['id'] as String),
         onHide: () => setState(() => hidden.add(p['id'] as String)),
