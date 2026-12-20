@@ -89,7 +89,31 @@ class _SellScreenState extends State<SellScreen> {
         myName = biz.isNotEmpty ? biz : name;
         myAvatar = me?['avatar_path'] as String?;
       } catch (_) {}
+      // Default category so people never have to choose one.
+      String? def;
+      final cands = leafCats
+          .where((x) => x['requires_bulk'] != true && x['uses_condition'] == true)
+          .toList();
+      int rank(Map<String, dynamic> m) {
+        final n = (m['name'] as String).toLowerCase();
+        return (n.contains('other') || n.contains('general') || n.contains('misc'))
+            ? 0
+            : 1;
+      }
+      cands.sort((a, b) => rank(a).compareTo(rank(b)));
+      for (final x in cands.take(10)) {
+        try {
+          final rows = await supabase
+              .rpc('category_form_fields', params: {'p_category_id': x['id']});
+          final f = List<Map<String, dynamic>>.from(rows as List);
+          if (!f.any((e) => e['is_required'] == true)) {
+            def = x['id'] as String;
+            break;
+          }
+        } catch (_) {}
+      }
       if (mounted) setState(() => ready = true);
+      if (def != null && mounted) await onCategory(def);
       if (mounted && widget.startWithPhotos) pickPhotos();
     } catch (e) {
       if (mounted) setState(() => error = 'Could not load form data.');
@@ -124,7 +148,9 @@ class _SellScreenState extends State<SellScreen> {
     try {
       final rows = await supabase
           .rpc('category_form_fields', params: {'p_category_id': v});
-      final list = List<Map<String, dynamic>>.from(rows as List);
+      final list = List<Map<String, dynamic>>.from(rows as List)
+          .where((f) => f['is_required'] == true)
+          .toList();
       for (final f in list) {
         final key = f['key'] as String;
         final type = f['data_type'] as String;
@@ -222,7 +248,8 @@ class _SellScreenState extends State<SellScreen> {
 
   Future<void> submit() async {
     final title = titleCtrl.text.trim();
-    final price = double.tryParse(priceCtrl.text.trim());
+    final priceTxt = priceCtrl.text.trim();
+    final price = priceTxt.isEmpty ? 0.0 : double.tryParse(priceTxt);
     final c = cat;
     if (title.length < 3) {
       setState(() => error = 'Enter a title (3+ characters).');
@@ -238,10 +265,6 @@ class _SellScreenState extends State<SellScreen> {
     }
     if (locId == null) {
       setState(() => error = 'Choose an area.');
-      return;
-    }
-    if (photos.isEmpty) {
-      setState(() => error = 'Add at least one photo.');
       return;
     }
     final isBulk = bulk || c['requires_bulk'] == true;
@@ -539,7 +562,8 @@ class _SellScreenState extends State<SellScreen> {
     final cs = Theme.of(context).colorScheme;
     final c = cat;
     final showBulk = bulk || (c != null && c['requires_bulk'] == true);
-    final canPost = !busy && titleCtrl.text.trim().length >= 3;
+    final canPost =
+        !busy && titleCtrl.text.trim().length >= 3 && locId != null;
     final av = myAvatar ?? '';
     return Scaffold(
       appBar: AppBar(
@@ -646,7 +670,7 @@ class _SellScreenState extends State<SellScreen> {
                     style:
                         const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                     decoration: const InputDecoration(
-                      hintText: 'What are you selling?',
+                      hintText: 'Product name',
                       border: InputBorder.none,
                     ),
                   ),
@@ -656,11 +680,11 @@ class _SellScreenState extends State<SellScreen> {
                   child: TextField(
                     controller: descCtrl,
                     maxLines: null,
-                    minLines: 3,
+                    minLines: 2,
                     textCapitalization: TextCapitalization.sentences,
                     style: const TextStyle(fontSize: 18),
                     decoration: const InputDecoration(
-                      hintText: 'Describe your product (optional)',
+                      hintText: 'Write a caption for your product (optional)',
                       border: InputBorder.none,
                     ),
                   ),
@@ -670,68 +694,92 @@ class _SellScreenState extends State<SellScreen> {
                 optionRow(Icons.photo_library, Colors.green,
                     'Photos (${photos.length}/10)',
                     onTap: pickPhotos),
-                optionRow(Icons.category_outlined, Colors.blue, 'Category',
-                    value: c == null ? 'Choose a category' : catLabel(c),
-                    onTap: chooseCategory),
-                optionRow(Icons.sell_outlined, Colors.orange, 'Price',
-                    value: priceCtrl.text.trim().isEmpty
-                        ? 'Add a price (ZMW)'
-                        : 'ZMW ${priceCtrl.text.trim()}',
-                    onTap: choosePrice),
-                optionRow(Icons.location_on, Colors.red, 'Area',
-                    value: locName ?? 'Choose an area', onTap: chooseArea),
-                if (c != null && c['uses_condition'] == true)
-                  optionRow(Icons.star_outline, Colors.amber, 'Condition',
-                      value: conditionLabels[condition] ?? condition,
-                      onTap: chooseCondition),
-                SwitchListTile(
-                  secondary: const Icon(Icons.price_change_outlined,
-                      color: Colors.purple, size: 28),
-                  title:
-                      const Text('Negotiable', style: TextStyle(fontSize: 17)),
-                  value: negotiable,
-                  onChanged: busy ? null : (v) => setState(() => negotiable = v),
-                ),
-                if (c != null && c['requires_bulk'] != true)
-                  SwitchListTile(
-                    secondary: const Icon(Icons.inventory_2_outlined,
-                        color: Colors.teal, size: 28),
-                    title: const Text('Sell in bulk',
-                        style: TextStyle(fontSize: 17)),
-                    value: bulk,
-                    onChanged: busy ? null : (v) => setState(() => bulk = v),
+                if (c == null || c['uses_condition'] == true)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Row(children: [
+                      const Icon(Icons.star_outline,
+                          color: Colors.amber, size: 28),
+                      const SizedBox(width: 16),
+                      for (final k in const ['new', 'used'])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(conditionLabels[k]!),
+                            selected: condition == k,
+                            onSelected:
+                                busy ? null : (_) => setState(() => condition = k),
+                          ),
+                        ),
+                    ]),
                   ),
-                if (showBulk || fieldsLoading || fields.isNotEmpty)
-                  const Divider(height: 24),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (fieldsLoading)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
-                      for (final f in fields) attrField(f),
-                      if (showBulk) ...[
-                        TextField(
-                          controller: minQtyCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                              labelText: 'Minimum order quantity',
-                              border: OutlineInputBorder()),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: unitCtrl,
-                          decoration: const InputDecoration(
-                              labelText: 'Unit (e.g. bag, box)',
-                              border: OutlineInputBorder()),
-                        ),
-                      ],
-                    ],
-                  ),
+                ExpansionTile(
+                  key: ValueKey(fields.isNotEmpty || showBulk),
+                  initiallyExpanded: fields.isNotEmpty || showBulk,
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  leading: const Icon(Icons.tune, size: 28),
+                  title: const Text('More details (optional)',
+                      style: TextStyle(fontSize: 17)),
+                  children: [
+                    optionRow(Icons.category_outlined, Colors.blue, 'Category',
+                        value: c == null ? 'Choose a category' : catLabel(c),
+                        onTap: chooseCategory),
+                    optionRow(Icons.sell_outlined, Colors.orange, 'Price',
+                        value: priceCtrl.text.trim().isEmpty
+                            ? 'Add a price (ZMW)'
+                            : 'ZMW ${priceCtrl.text.trim()}',
+                        onTap: choosePrice),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.price_change_outlined,
+                          color: Colors.purple, size: 28),
+                      title: const Text('Negotiable',
+                          style: TextStyle(fontSize: 17)),
+                      value: negotiable,
+                      onChanged:
+                          busy ? null : (v) => setState(() => negotiable = v),
+                    ),
+                    if (c != null && c['requires_bulk'] != true)
+                      SwitchListTile(
+                        secondary: const Icon(Icons.inventory_2_outlined,
+                            color: Colors.teal, size: 28),
+                        title: const Text('Sell in bulk',
+                            style: TextStyle(fontSize: 17)),
+                        value: bulk,
+                        onChanged:
+                            busy ? null : (v) => setState(() => bulk = v),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (fieldsLoading)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 12),
+                              child: Center(child: CircularProgressIndicator()),
+                            ),
+                          for (final f in fields) attrField(f),
+                          if (showBulk) ...[
+                            TextField(
+                              controller: minQtyCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                  labelText: 'Minimum order quantity',
+                                  border: OutlineInputBorder()),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: unitCtrl,
+                              decoration: const InputDecoration(
+                                  labelText: 'Unit (e.g. bag, box)',
+                                  border: OutlineInputBorder()),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -402,11 +402,35 @@ class FeedPost extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: Text(priceText(post),
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: cs.primary)),
+            child: Row(children: [
+              Text(priceText(post),
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: cs.primary)),
+              const Spacer(),
+              Material(
+                color: cs.primaryContainer.withOpacity(0.6),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => open(context),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('View details',
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onPrimaryContainer)),
+                      Icon(Icons.chevron_right,
+                          size: 14, color: cs.onPrimaryContainer),
+                    ]),
+                  ),
+                ),
+              ),
+            ]),
           ),
           collage(context, photoUrls(post)),
           // Reactions summary: [badge] 65        38 comments . 1 share
@@ -456,35 +480,7 @@ class FeedPost extends StatelessWidget {
                   () => copy(context))),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-            child: Material(
-              color: cs.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => open(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.info_outline, size: 16, color: cs.onPrimaryContainer),
-                      const SizedBox(width: 8),
-                      Text('View Details',
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onPrimaryContainer)),
-                      const SizedBox(width: 4),
-                      Icon(Icons.chevron_right,
-                          color: cs.onPrimaryContainer),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const SizedBox(height: 6),
         ],
       );
     final dark = Theme.of(context).brightness == Brightness.dark;
