@@ -87,75 +87,68 @@ class _HomeShellState extends State<HomeShell> {
           const AccountTab(),
         ],
       ),
-      floatingActionButtonLocation:
-          FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        shape: const CircleBorder(),
-        backgroundColor: cs.primary,
-        foregroundColor: cs.onPrimary,
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const SellScreen()),
-        ),
-        child: const Icon(Icons.add, size: 32),
-      ),
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 6,
-        height: 68,
-        padding: EdgeInsets.zero,
-        child: Row(
-          children: [
-            Expanded(
-              child: _NavItem(
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home,
-                label: 'Home',
-                selected: tab == 0,
-                onTap: () => pick(0),
-              ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Container(
+            height: 66,
+            decoration: BoxDecoration(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? cs.surfaceContainerHigh
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: cs.primary.withOpacity(0.08)),
+              boxShadow: [
+                BoxShadow(
+                  color: cs.primary.withOpacity(0.16),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            Expanded(
-              child: _NavItem(
-                icon: Icons.storefront_outlined,
-                selectedIcon: Icons.storefront,
-                label: 'Market',
-                selected: tab == 1,
-                onTap: () => pick(1),
-              ),
-            ),
-            const Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    'Sell',
-                    style: TextStyle(fontSize: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                    label: 'Home',
+                    selected: tab == 0,
+                    onTap: () => pick(0),
                   ),
                 ),
-              ),
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.storefront_outlined,
+                    selectedIcon: Icons.storefront_rounded,
+                    label: 'Market',
+                    selected: tab == 1,
+                    onTap: () => pick(1),
+                  ),
+                ),
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    selectedIcon: Icons.chat_bubble_rounded,
+                    label: 'Chats',
+                    badge: unread,
+                    selected: tab == 2,
+                    onTap: () => pick(2),
+                  ),
+                ),
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.person_outline_rounded,
+                    selectedIcon: Icons.person_rounded,
+                    label: 'Account',
+                    selected: tab == 3,
+                    onTap: () => pick(3),
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: _NavItem(
-                icon: Icons.chat_bubble_outline,
-                selectedIcon: Icons.chat_bubble,
-                label: 'Chats',
-                badge: unread,
-                selected: tab == 2,
-                onTap: () => pick(2),
-              ),
-            ),
-            Expanded(
-              child: _NavItem(
-                icon: Icons.person_outline,
-                selectedIcon: Icons.person,
-                label: 'Account',
-                selected: tab == 3,
-                onTap: () => pick(3),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -182,41 +175,55 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final color = selected ? cs.primary : cs.onSurfaceVariant;
+    final iconColor = selected ? cs.onPrimary : cs.onSurfaceVariant;
+    final textColor = selected ? cs.primary : cs.onSurfaceVariant;
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected ? cs.primaryContainer : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Badge(
+      borderRadius: BorderRadius.circular(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            width: selected ? 54 : 40,
+            height: 30,
+            decoration: BoxDecoration(
+              color: selected ? cs.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: cs.primary.withOpacity(0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Center(
+              child: Badge(
                 isLabelVisible: badge > 0,
                 label: Text(badge > 99 ? '99+' : '$badge'),
-                child: Icon(
-                    selected ? selectedIcon : icon, color: color, size: 26),
+                child: Icon(selected ? selectedIcon : icon,
+                    color: iconColor, size: 22),
               ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: color,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              letterSpacing: 0.2,
+              color: textColor,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
