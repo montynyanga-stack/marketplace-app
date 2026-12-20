@@ -3,8 +3,6 @@ import 'common.dart';
 import 'blocked.dart';
 import 'feed_post.dart';
 import 'sell.dart';
-import 'favourites.dart';
-import 'my_listings.dart';
 import 'comments.dart';
 import 'home_tab.dart' show categoryIcon;
 
@@ -320,64 +318,6 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     );
   }
 
-  // ---------- Top icon bar (every destination here is a real screen) ----------
-  Widget topNavItem(ColorScheme cs, IconData icon, IconData selIcon,
-      bool selected, VoidCallback f) {
-    return Expanded(
-      child: InkWell(
-        onTap: f,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                  color: selected ? cs.primary : Colors.transparent,
-                  width: 3),
-            ),
-          ),
-          child: Icon(selected ? selIcon : icon,
-              size: 25,
-              color: selected ? cs.primary : cs.onSurfaceVariant),
-        ),
-      ),
-    );
-  }
-
-  Widget topNav(ColorScheme cs) {
-    return Material(
-      color: cs.surface,
-      child: Container(
-        height: 46,
-        decoration: BoxDecoration(
-          border: Border(
-              bottom: BorderSide(color: cs.outlineVariant, width: 0.6)),
-        ),
-        child: Row(children: [
-          topNavItem(cs, Icons.home_outlined, Icons.home, true, () {
-            if (scrollCtrl.hasClients) {
-              scrollCtrl.animateTo(0,
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOut);
-            }
-          }),
-          topNavItem(cs, Icons.storefront_outlined, Icons.storefront, false,
-              () => widget.onOpenMarket?.call()),
-          topNavItem(cs, Icons.favorite_border, Icons.favorite, false,
-              () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const FavouritesScreen()))),
-          topNavItem(cs, Icons.sell_outlined, Icons.sell, false,
-              () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const MyListingsScreen()))),
-          topNavItem(cs, Icons.person_outline, Icons.person, false,
-              () => widget.onOpenAccount?.call()),
-        ]),
-      ),
-    );
-  }
-
   // ---------- Composer ----------
   Widget composer(ColorScheme cs) {
     final av = myAvatar ?? '';
@@ -449,7 +389,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
 
   // Thin band between sections (like Facebook's grey separators)
   Widget band(ColorScheme cs) =>
-      Container(height: 8, color: cs.outlineVariant.withOpacity(0.35));
+      Container(height: 6, color: Colors.transparent);
 
   // ---------- Future: Stories ----------
   // Stories need their own table, so nothing is shown yet. When that exists,
@@ -554,8 +494,6 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           slivers: [
             SliverToBoxAdapter(child: header(cs)),
             if (showSearch) SliverToBoxAdapter(child: searchBox(cs)),
-            SliverPersistentHeader(
-                pinned: true, delegate: _PinnedBar(46, topNav(cs))),
             SliverToBoxAdapter(child: composer(cs)),
             SliverToBoxAdapter(child: band(cs)),
             ...storySlivers(cs),
@@ -579,23 +517,4 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
       ),
     );
   }
-}
-
-class _PinnedBar extends SliverPersistentHeaderDelegate {
-  final double height;
-  final Widget child;
-  _PinnedBar(this.height, this.child);
-
-  @override
-  double get minExtent => height;
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(
-          BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      child;
-
-  @override
-  bool shouldRebuild(covariant _PinnedBar old) => true;
 }

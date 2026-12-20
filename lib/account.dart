@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'demo_seed.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -216,6 +217,10 @@ class _AccountTabState extends State<AccountTab> {
           ),
         ),
         const SizedBox(height: 16),
+        _MenuTile(
+            icon: Icons.auto_awesome_outlined,
+            label: 'Demo listings (testing)',
+            onTap: () => go(const DemoSeedScreen())),
         _MenuTile(
             icon: Icons.favorite_border,
             label: 'Favourites',
