@@ -276,35 +276,35 @@ class FeedPost extends StatelessWidget {
   }
 
   // Blue circle with a white thumb, like Facebook's reaction badge
-  Widget reactionBadge() => Container(
-        width: 20,
-        height: 20,
-        decoration: const BoxDecoration(
-            color: Color(0xFF1877F2), shape: BoxShape.circle),
-        child: const Icon(Icons.thumb_up, size: 12, color: Colors.white),
+  Widget reactionBadge(Color c) => Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        child: const Icon(Icons.thumb_up, size: 11, color: Colors.white),
       );
 
   // Pill button with icon + count: [thumb 65]
   Widget actionBtn(BuildContext c, Widget icon, int count, VoidCallback f,
       {Color? color}) {
     final cs = Theme.of(c).colorScheme;
-    final col = color ?? Colors.grey.shade800;
+    final col = color ?? cs.onSurfaceVariant;
     return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
+      color: cs.primaryContainer.withOpacity(0.35),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(20),
         onTap: f,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
           child: FittedBox(
+            fit: BoxFit.scaleDown,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               IconTheme(
-                  data: IconThemeData(size: 21, color: col), child: icon),
-              const SizedBox(width: 6),
+                  data: IconThemeData(size: 16, color: col), child: icon),
+              const SizedBox(width: 5),
               Text(compact(count),
                   style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: col)),
             ]),
@@ -316,7 +316,7 @@ class FeedPost extends StatelessWidget {
 
   Widget slot(Widget child) => Expanded(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: child,
         ),
       );
@@ -342,7 +342,7 @@ class FeedPost extends StatelessWidget {
     final comments = ((stats?['comments'] ?? 0) as num).toInt();
     final shares = ((stats?['shares'] ?? 0) as num).toInt();
     final grey = Colors.grey.shade700;
-    const blue = Color(0xFF1877F2);
+    final blue = cs.primary;
     final content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -414,26 +414,26 @@ class FeedPost extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Row(children: [
               if (likes > 0 || liked) ...[
-                reactionBadge(),
+                reactionBadge(blue),
                 const SizedBox(width: 6),
                 Text(
                     liked
                         ? (likes <= 1 ? 'You' : 'You and ${likes - 1} others')
                         : '$likes',
-                    style: TextStyle(fontSize: 15, color: grey)),
+                    style: TextStyle(fontSize: 13, color: grey)),
               ],
               const Spacer(),
               if (comments > 0)
                 GestureDetector(
                   onTap: onComment,
                   child: Text('$comments comment${comments == 1 ? '' : 's'}',
-                      style: TextStyle(fontSize: 15, color: grey)),
+                      style: TextStyle(fontSize: 13, color: grey)),
                 ),
               if (comments > 0 && shares > 0)
                 Text('  \u2022  ', style: TextStyle(color: grey)),
               if (shares > 0)
                 Text('$shares share${shares == 1 ? '' : 's'}',
-                    style: TextStyle(fontSize: 15, color: grey)),
+                    style: TextStyle(fontSize: 13, color: grey)),
             ]),
           ),
           // Action buttons with counts: Like 65 | Comment 38 | Share 1
@@ -465,16 +465,16 @@ class FeedPost extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => open(context),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.info, size: 18, color: cs.onPrimaryContainer),
+                      Icon(Icons.info_outline, size: 16, color: cs.onPrimaryContainer),
                       const SizedBox(width: 8),
                       Text('View Details',
                           style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                               color: cs.onPrimaryContainer)),
                       const SizedBox(width: 4),
                       Icon(Icons.chevron_right,
@@ -487,9 +487,23 @@ class FeedPost extends StatelessWidget {
           ),
         ],
       );
-    return Column(children: [
-      Container(color: cs.surface, child: content),
-      Container(height: 8, color: cs.outlineVariant.withOpacity(0.35)),
-    ]);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: dark ? cs.surfaceContainerHigh : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cs.primary.withOpacity(0.10)),
+        boxShadow: [
+          BoxShadow(
+            color: cs.primary.withOpacity(dark ? 0.0 : 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: content,
+    );
   }
 }
