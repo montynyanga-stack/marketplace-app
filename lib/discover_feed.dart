@@ -208,6 +208,22 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     }
   }
 
+  Future<void> recordShare(String id) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    final c = counts[id] ??
+        {'likes': 0, 'comments': 0, 'views': 0, 'shares': 0, 'liked': false};
+    setState(() => counts[id] = {
+          ...c,
+          'shares': ((c['shares'] ?? 0) as num).toInt() + 1,
+        });
+    try {
+      await supabase
+          .from('listing_shares')
+          .insert({'listing_id': id, 'user_id': uid});
+    } catch (_) {}
+  }
+
   void openComments(Map<String, dynamic> p) {
     final id = p['id'] as String;
     final c = counts[id];
@@ -215,7 +231,8 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
       context,
       listingId: id,
       sellerId: p['seller_id'] as String?,
-      shareText: '${p['title']} - ${priceText(p)}',
+      shareText: '${p['title']} - ${priceText(p)}\nhttps://montynyanga-stack.github.io/marketplace-app/',
+      onShare: () => recordShare(id),
       likes: ((c?['likes'] ?? 0) as num).toInt(),
       liked: c?['liked'] == true,
       onLike: () => toggleLike(id),
@@ -410,6 +427,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         stats: seeing(p['id'] as String),
         onLike: () => toggleLike(p['id'] as String),
         onComment: () => openComments(p),
+        onShare: () => recordShare(p['id'] as String),
         onHide: () => setState(() => hidden.add(p['id'] as String)),
       );
 
