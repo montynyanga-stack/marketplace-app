@@ -208,12 +208,18 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     }
   }
 
-  void openComments(String id) {
-    Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => CommentsScreen(listingId: id)))
-        .then((_) => loadCounts(posts));
+  void openComments(Map<String, dynamic> p) {
+    final id = p['id'] as String;
+    final c = counts[id];
+    showCommentsSheet(
+      context,
+      listingId: id,
+      sellerId: p['seller_id'] as String?,
+      shareText: '${p['title']} - ${priceText(p)}',
+      likes: ((c?['likes'] ?? 0) as num).toInt(),
+      liked: c?['liked'] == true,
+      onLike: () => toggleLike(id),
+    ).then((_) => loadCounts(posts));
   }
 
   Future<void> openComposer({bool photos = false}) async {
@@ -403,7 +409,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         post: p,
         stats: seeing(p['id'] as String),
         onLike: () => toggleLike(p['id'] as String),
-        onComment: () => openComments(p['id'] as String),
+        onComment: () => openComments(p),
         onHide: () => setState(() => hidden.add(p['id'] as String)),
       );
 
