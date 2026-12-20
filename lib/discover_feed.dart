@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'feed_post.dart';
+import 'sell.dart';
 import 'comments.dart';
 import 'home_tab.dart' show categoryIcon;
 
@@ -205,6 +206,14 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         .then((_) => loadCounts(posts));
   }
 
+  Future<void> openComposer({bool photos = false}) async {
+    final posted = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => SellScreen(startWithPhotos: photos)),
+    );
+    if (posted == true && mounted) load();
+  }
+
   void say(String t) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(t)));
 
@@ -266,6 +275,55 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
               ? null
               : NetworkImage(supabase.storage.from('avatars').getPublicUrl(av)),
           child: av.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
+        ),
+      ]),
+    );
+  }
+
+  Widget composer(ColorScheme cs) {
+    final av = myAvatar ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: cs.primaryContainer,
+          backgroundImage: av.isEmpty
+              ? null
+              : NetworkImage(supabase.storage.from('avatars').getPublicUrl(av)),
+          child: av.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(28),
+            onTap: () => openComposer(),
+            child: Container(
+              height: 46,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Text("What are you selling?",
+                  style: TextStyle(
+                      fontSize: 16, color: cs.onSurfaceVariant)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => openComposer(photos: true),
+          child: const Padding(
+            padding: EdgeInsets.all(6),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.photo_library, color: Colors.green, size: 28),
+              Text('Photo', style: TextStyle(fontSize: 12)),
+            ]),
+          ),
         ),
       ]),
     );
@@ -424,6 +482,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           slivers: [
             SliverToBoxAdapter(child: header(cs)),
             if (showSearch) SliverToBoxAdapter(child: searchBox(cs)),
+            SliverToBoxAdapter(child: composer(cs)),
             SliverToBoxAdapter(child: chips(cs)),
             SliverToBoxAdapter(child: banner(cs)),
             feed(),
