@@ -308,7 +308,6 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
                   letterSpacing: -0.5,
                   color: cs.primary)),
         ),
-        roundBtn(cs, Icons.add, () => openComposer()),
         roundBtn(cs, Icons.search,
             () => setState(() => showSearch = !showSearch)),
         roundBtn(cs, Icons.messenger_outline,
