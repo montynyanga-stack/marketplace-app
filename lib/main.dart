@@ -11,6 +11,7 @@ const supabaseKey = 'sb_publishable_HoxT808JmfiEg_bSi8QcvQ_-T96dk79';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  await checkInactivity();
   await loadTheme();
   runApp(const MarketApp());
 }

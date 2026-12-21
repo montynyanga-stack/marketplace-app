@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final supabase = Supabase.instance.client;
@@ -112,3 +113,20 @@ class FavState extends ChangeNotifier {
 }
 
 final favs = FavState();
+
+
+/// Logs the person out if the app has not been opened for 5 days.
+Future<void> checkInactivity() async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    final last = p.getInt('last_active');
+    final now = DateTime.now().millisecondsSinceEpoch;
+    const limit = 5 * 24 * 60 * 60 * 1000;
+    if (last != null &&
+        supabase.auth.currentSession != null &&
+        now - last > limit) {
+      await supabase.auth.signOut();
+    }
+    await p.setInt('last_active', now);
+  } catch (_) {}
+}

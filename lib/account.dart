@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'demo_seed.dart';
 import 'social.dart';
+import 'legal.dart';
+import 'launch_banner.dart';
 import 'profile.dart';
 import 'verification.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -220,6 +222,8 @@ class _AccountTabState extends State<AccountTab> {
           ),
         ),
         const SizedBox(height: 16),
+        const Align(alignment: Alignment.centerLeft, child: FoundingBadge()),
+        const SizedBox(height: 12),
         // Testing tools: only accounts listed in public.app_admins see this.
         ValueListenableBuilder<bool>(
           valueListenable: adminNotifier,
@@ -246,6 +250,10 @@ class _AccountTabState extends State<AccountTab> {
             icon: Icons.person_outline,
             label: 'My Profile',
             onTap: () => go(ProfileScreen(userId: supabase.auth.currentUser!.id))),
+        _MenuTile(
+            icon: Icons.gavel_outlined,
+            label: 'Terms, Privacy & Rules',
+            onTap: () => go(const LegalScreen())),
         _MenuTile(
             icon: Icons.verified_outlined,
             label: 'Get verified',

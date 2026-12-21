@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'home_tab.dart';
@@ -23,7 +24,8 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+  DateTime? lastBack;
   int tab = 0;
   int inboxKey = 0;
   int unread = 0;
@@ -33,6 +35,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     favs.load();
     loadAdmin();
     refreshNotifUnread();
@@ -92,6 +95,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (badgeChannel != null) supabase.removeChannel(badgeChannel!);
     if (notifChannel != null) supabase.removeChannel(notifChannel!);
     onlineTracker.stop();
@@ -112,6 +116,27 @@ class _HomeShellState extends State<HomeShell> {
     } catch (_) {}
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) checkInactivity();
+  }
+
+  void onBack() {
+    if (tab != 0) {
+      setState(() => tab = 0);
+      return;
+    }
+    final now = DateTime.now();
+    if (lastBack != null && now.difference(lastBack!) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    lastBack = now;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Press back again to exit'),
+        duration: Duration(seconds: 2)));
+  }
+
   void pick(int i) {
     setState(() {
       tab = i;
@@ -123,7 +148,12 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onBack();
+      },
+      child: Scaffold(
       body: IndexedStack(
         index: tab,
         children: [
@@ -202,7 +232,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

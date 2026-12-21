@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'reset_password.dart';
+import 'legal.dart';
 
 // Colours taken from the Savanna icon.
 const _amber = Color(0xFFE29433);
@@ -25,6 +26,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool hidePass = true;
   StreamSubscription<AuthState>? authSub;
   bool isLogin = true;
+  bool agreed = false;
   bool loading = false;
   String? error;
   String? info;
@@ -62,6 +64,11 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     if (!isLogin && name.isEmpty) {
       setState(() => error = 'Enter your name.');
+      return;
+    }
+
+    if (!isLogin && !agreed) {
+      setState(() => error = 'Please tick the box to accept the Terms, Privacy Policy and Community Rules.');
       return;
     }
 
@@ -270,6 +277,31 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 12),
                       Text(error!, style: TextStyle(color: cs.error)),
                     ],
+                    if (!isLogin)
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Checkbox(
+                          value: agreed,
+                          activeColor: _amber,
+                          checkColor: _ink,
+                          onChanged: (v) => setState(() => agreed = v ?? false),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const LegalScreen())),
+                            child: const Padding(
+                              padding: EdgeInsets.only(top: 12),
+                              child: Text(
+                                  'I agree to the Terms, Privacy Policy and Community Rules (tap to read)',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      decoration: TextDecoration.underline)),
+                            ),
+                          ),
+                        ),
+                      ]),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: loading ? null : submit,

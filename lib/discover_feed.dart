@@ -4,6 +4,7 @@ import 'blocked.dart';
 import 'feed_post.dart';
 import 'sell.dart';
 import 'comments.dart';
+import 'launch_banner.dart';
 import 'social.dart';
 import 'notifications.dart';
 import 'profile.dart';
@@ -566,6 +567,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           slivers: [
             SliverToBoxAdapter(child: header(cs)),
             if (showSearch) SliverToBoxAdapter(child: searchBox(cs)),
+            const SliverToBoxAdapter(child: LaunchBanner()),
             SliverToBoxAdapter(child: composer(cs)),
             SliverToBoxAdapter(child: band(cs)),
             ...storySlivers(cs),
