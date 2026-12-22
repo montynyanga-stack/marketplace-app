@@ -3,16 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
+import 'seller_location.dart';
 
-class SellScreen extends StatefulWidget {
+class SellFormScreen extends StatefulWidget {
   final bool startWithPhotos;
-  const SellScreen({super.key, this.startWithPhotos = false});
+  const SellFormScreen({super.key, this.startWithPhotos = false});
 
   @override
-  State<SellScreen> createState() => _SellScreenState();
+  State<SellFormScreen> createState() => _SellFormScreenState();
 }
 
-class _SellScreenState extends State<SellScreen> {
+class _SellFormScreenState extends State<SellFormScreen> {
   final titleCtrl = TextEditingController();
   final descCtrl = TextEditingController();
   final priceCtrl = TextEditingController();
@@ -783,6 +784,136 @@ class _SellScreenState extends State<SellScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+
+/// The Sell entry point. Sellers must share their location first (anti-scam).
+/// Once it is available the normal Create post form opens.
+class SellScreen extends StatefulWidget {
+  final bool startWithPhotos;
+  const SellScreen({super.key, this.startWithPhotos = false});
+
+  @override
+  State<SellScreen> createState() => _SellScreenState();
+}
+
+class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
+  bool checking = true;
+  bool allowed = false;
+  bool failedRead = false;
+  LocState state = LocState.needExplain;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back from the phone's settings re-checks automatically.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed && !allowed && !checking) check();
+  }
+
+  Future<void> check({bool ask = false}) async {
+    if (mounted) setState(() => checking = true);
+    var st = ask ? await SellerLocation.request() : await SellerLocation.status();
+    var ok = false;
+    var failed = false;
+    if (st == LocState.ok) {
+      ok = await SellerLocation.readAndSave();
+      failed = !ok;
+    }
+    if (!mounted) return;
+    setState(() {
+      state = st;
+      allowed = ok;
+      failedRead = failed;
+      checking = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (allowed) return SellFormScreen(startWithPhotos: widget.startWithPhotos);
+    final cs = Theme.of(context).colorScheme;
+    Widget content;
+    if (checking) {
+      content = const Center(child: CircularProgressIndicator());
+    } else {
+      String title = 'Turn on location to sell';
+      String text =
+          'To keep Savanna safe from scammers, sellers must share their location. '
+          'Buyers never see your exact position, only your general area. '
+          'Without location you cannot post.';
+      String button = 'Allow location';
+      VoidCallback action = () => check(ask: true);
+      VoidCallback? second;
+      String? secondLabel;
+      if (state == LocState.servicesOff) {
+        title = 'Location is switched off';
+        text =
+            'Switch on Location in your phone settings, then come back. We check again as soon as you return.';
+        button = 'Open location settings';
+        action = () => SellerLocation.openLocationSettings();
+        second = () => check();
+        secondLabel = 'I have turned it on';
+      } else if (state == LocState.deniedForever) {
+        title = 'Location permission is blocked';
+        text =
+            'Allow Location for Savanna in your phone settings, then come back. We check again as soon as you return.';
+        button = 'Open app settings';
+        action = () => SellerLocation.openAppSettings();
+        second = () => check();
+        secondLabel = 'I have allowed it';
+      } else if (failedRead) {
+        title = 'We could not get your location';
+        text =
+            'Move to a spot with better signal, make sure Location is on, and try again.';
+        button = 'Try again';
+        action = () => check();
+      }
+      content = ListView(
+        padding: const EdgeInsets.all(28),
+        children: [
+          const SizedBox(height: 40),
+          Icon(Icons.location_on_outlined, size: 72, color: cs.primary),
+          const SizedBox(height: 18),
+          Text(title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Text(text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 15, height: 1.45, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 26),
+          FilledButton(
+            onPressed: action,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(button, style: const TextStyle(fontSize: 16)),
+            ),
+          ),
+          if (second != null) ...[
+            const SizedBox(height: 8),
+            TextButton(onPressed: second, child: Text(secondLabel!)),
+          ],
+        ],
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sell')),
+      body: content,
     );
   }
 }
