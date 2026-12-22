@@ -24,11 +24,13 @@ class HireRiderButton extends StatelessWidget {
       width: double.infinity,
       child: OutlinedButton.icon(
         onPressed: () => hireRider(context),
-        icon: const Icon(LucideIcons.bike),
-        label: const Text('Hire Rider'),
+        icon: const Icon(LucideIcons.bike, size: 20),
+        label: const Text('Hire a rider for delivery'),
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          shape: const StadiumBorder(),
+          minimumSize: const Size.fromHeight(46),
+          foregroundColor: Theme.of(context).colorScheme.primary,
+          backgroundColor:
+              Theme.of(context).colorScheme.primary.withOpacity(0.06),
         ),
       ),
     );
