@@ -4,6 +4,7 @@ import 'common.dart';
 import 'feed_post.dart' show shortAgo;
 import 'listing_detail.dart';
 import 'profile.dart';
+import 'requests.dart';
 import 'social.dart';
 
 /// Number of unread notifications (shown on the bell).
@@ -133,6 +134,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return '$who commented on ${title == null ? 'your listing' : '"$title"'}: $body';
       case 'message':
         return '$who sent you a message: $body';
+      case 'request':
+        return '$who is looking for: $body';
+      case 'offer':
+        return '$who sent you an offer for "$body"';
       default:
         return '$who did something';
     }
@@ -144,6 +149,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.chat_bubble;
       case 'message':
         return Icons.mail;
+      case 'request':
+        return Icons.campaign;
+      case 'offer':
+        return Icons.local_offer;
       default:
         return Icons.thumb_up;
     }
@@ -175,7 +184,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void open(Map<String, dynamic> n) {
     markRead(n);
-    if (n['kind'] == 'message' && n['conversation_id'] != null) {
+    if (n['request_id'] != null) {
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) =>
+                  BuyerRequestScreen(requestId: '${n['request_id']}')));
+    } else if (n['kind'] == 'message' && n['conversation_id'] != null) {
       Navigator.push(
           context,
           MaterialPageRoute(

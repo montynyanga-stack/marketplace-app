@@ -13,6 +13,7 @@ import 'online.dart';
 import 'social.dart';
 import 'listing_detail.dart';
 import 'notifications.dart';
+import 'onboarding.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 bool _linkOpened = false;
@@ -58,7 +59,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text(kind == 'comment'
                       ? 'Someone commented on your listing'
-                      : 'Someone reacted to your listing'),
+                      : kind == 'request'
+                          ? 'A buyer is looking for something you sell'
+                          : kind == 'offer'
+                              ? 'A seller sent you an offer'
+                              : 'Someone reacted to your listing'),
                   action: SnackBarAction(
                       label: 'View',
                       onPressed: () => Navigator.push(
@@ -80,6 +85,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             context,
             MaterialPageRoute(
                 builder: (_) => ListingDetailScreen(listingId: linked)));
+      });
+    }
+    if (linked == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) maybeShowOnboarding(context);
       });
     }
     loadUnread();

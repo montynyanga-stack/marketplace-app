@@ -6,6 +6,8 @@ import 'launch_banner.dart';
 import 'profile.dart';
 import 'verification.dart';
 import 'support.dart';
+import 'requests.dart';
+import 'onboarding.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -251,6 +253,14 @@ class _AccountTabState extends State<AccountTab> {
             icon: Icons.person_outline,
             label: 'My Profile',
             onTap: () => go(ProfileScreen(userId: supabase.auth.currentUser!.id))),
+        _MenuTile(
+            icon: Icons.campaign_outlined,
+            label: 'My requests',
+            onTap: () => go(const WantedScreen(mine: true))),
+        _MenuTile(
+            icon: Icons.tour_outlined,
+            label: 'App tour',
+            onTap: () => go(const OnboardingScreen())),
         _MenuTile(
             icon: Icons.gavel_outlined,
             label: 'Terms, Privacy & Rules',

@@ -3,6 +3,7 @@ import 'common.dart';
 import 'blocked.dart';
 import 'feed_post.dart';
 import 'sell.dart';
+import 'requests.dart';
 import 'comments.dart';
 import 'launch_banner.dart';
 import 'social.dart';
@@ -570,6 +571,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
             const SliverToBoxAdapter(child: LaunchBanner()),
             SliverToBoxAdapter(child: composer(cs)),
             SliverToBoxAdapter(child: band(cs)),
+            const SliverToBoxAdapter(child: WantedStrip()),
             ...storySlivers(cs),
             SliverToBoxAdapter(child: chips(cs)),
             SliverToBoxAdapter(child: band(cs)),
