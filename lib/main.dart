@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth.dart';
 import 'common.dart';
@@ -21,36 +22,130 @@ Future<void> main() async {
 ThemeData buildTheme(Brightness b) {
   const seed = Color(0xFF7A3E12);
   final base = ColorScheme.fromSeed(seedColor: seed, brightness: b);
-  final cs = b == Brightness.light
+  final dark = b == Brightness.dark;
+  final sv = dark ? SvColors.dark : SvColors.light;
+  final cs = dark
       ? base.copyWith(
-          primary: const Color(0xFF7A3E12),
-          onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFF6DDBF),
-          onPrimaryContainer: const Color(0xFF3B1A05),
-          secondaryContainer: const Color(0xFFF6DDBF),
-          onSecondaryContainer: const Color(0xFF3B1A05),
-          surface: const Color(0xFFFFF8F1),
-        )
-      : base.copyWith(
-          primary: const Color(0xFFE0A36B),
+          primary: sv.brandPrimary,
           onPrimary: const Color(0xFF3B1A05),
           primaryContainer: const Color(0xFF5A2C0B),
           onPrimaryContainer: const Color(0xFFF6DDBF),
           secondaryContainer: const Color(0xFF5A2C0B),
           onSecondaryContainer: const Color(0xFFF6DDBF),
+          surface: sv.surface,
+          onSurface: sv.textPrimary,
+          onSurfaceVariant: sv.textSecondary,
+          surfaceContainerHigh: sv.surfaceRaised,
+          outlineVariant: sv.borderSubtle,
+        )
+      : base.copyWith(
+          primary: sv.brandPrimary,
+          onPrimary: Colors.white,
+          primaryContainer: const Color(0xFFF6DDBF),
+          onPrimaryContainer: sv.brandDeep,
+          secondaryContainer: const Color(0xFFF6DDBF),
+          onSecondaryContainer: sv.brandDeep,
+          surface: sv.surface,
+          onSurface: sv.textPrimary,
+          onSurfaceVariant: sv.textSecondary,
+          outlineVariant: sv.borderSubtle,
         );
+
+  OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Rd.field),
+        borderSide: BorderSide(color: c, width: w),
+      );
+  final buttonShape =
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rd.field));
+
   return ThemeData(
     useMaterial3: true,
     colorScheme: cs,
     scaffoldBackgroundColor: cs.surface,
+    extensions: <ThemeExtension<dynamic>>[sv],
     appBarTheme: AppBarTheme(
       backgroundColor: cs.surface,
       foregroundColor: cs.onSurface,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+          fontSize: 21, fontWeight: FontWeight.w700, color: cs.onSurface),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: cs.surface,
       indicatorColor: cs.primaryContainer,
+    ),
+    dividerTheme: DividerThemeData(color: sv.divider, thickness: 1, space: 1),
+    cardTheme: CardThemeData(
+      color: sv.surfaceRaised,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Rd.card),
+        side: BorderSide(color: sv.borderSubtle),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: border(sv.borderSubtle),
+      enabledBorder: border(sv.borderSubtle),
+      focusedBorder: border(sv.brandPrimary, 1.5),
+      errorBorder: border(sv.error),
+      focusedErrorBorder: border(sv.error, 1.5),
+      hintStyle: TextStyle(color: sv.textMuted),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        shape: buttonShape,
+        textStyle: SvText.button,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        shape: buttonShape,
+        side: BorderSide(color: sv.borderSubtle),
+        textStyle: SvText.button,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Rd.chip)),
+        textStyle: SvText.button,
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Rd.chip),
+        side: BorderSide(color: sv.borderSubtle),
+      ),
+      backgroundColor: sv.surfaceRaised,
+      selectedColor: cs.primaryContainer,
+      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: sv.surfaceRaised,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.sheet)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: sv.surfaceRaised,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: sv.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Rd.field),
+        side: BorderSide(color: sv.borderSubtle),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
   );
 }
