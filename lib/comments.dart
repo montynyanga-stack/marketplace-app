@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:flutter/services.dart';
 import 'common.dart';
 import 'emoji_panel.dart';
 import 'feed_post.dart' show shortAgo;
 import 'reactions.dart';
 import 'app_icons.dart';
+import 'share_sheet.dart';
+import 'bounce.dart';
 import 'profile.dart';
 import 'social.dart';
 
@@ -497,8 +498,11 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         child: Padding(
           padding: const EdgeInsets.all(9),
           child: plain
-              ? Icon(LucideIcons.thumbsUp,
-                  size: 26, color: mine == 'like' ? kIconActive : kIconGrey)
+              ? Bounce(
+                  play: mine != null,
+                  child: Icon(LucideIcons.thumbsUp,
+                      size: 26,
+                      color: mine == 'like' ? kIconActive : kIconGrey))
               : Text(reactionEmoji[mine]!,
                   style: const TextStyle(fontSize: 25, height: 1.1)),
         ),
@@ -544,11 +548,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
             ),
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: widget.shareText));
-                say('Link copied. Paste it to share.');
-                widget.onShare?.call();
-              },
+              onTap: () => showShareSheet(context,
+                  text: widget.shareText, onShared: widget.onShare),
               child: const Padding(
                 padding: EdgeInsets.all(9),
                 child: Icon(LucideIcons.forward, size: 26, color: kIconGrey),

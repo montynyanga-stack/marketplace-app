@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'app_icons.dart';
+import 'bounce.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
 import 'blocked.dart';
@@ -281,7 +282,10 @@ class _NavItem extends StatelessWidget {
             builder: (context, c, _) => Badge(
               isLabelVisible: badge > 0,
               label: Text(badge > 99 ? '99+' : '$badge'),
-              child: Icon(selected ? selectedIcon : icon, color: c, size: 24),
+              child: Bounce(
+                  play: selected,
+                  child: Icon(selected ? selectedIcon : icon,
+                      color: c, size: 24)),
             ),
           ),
           const SizedBox(height: 4),

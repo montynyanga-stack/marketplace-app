@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth.dart';
 import 'common.dart';
+import 'error_log.dart';
 import 'shell.dart';
 import 'theme.dart';
 
@@ -10,6 +11,7 @@ const supabaseKey = 'sb_publishable_HoxT808JmfiEg_bSi8QcvQ_-T96dk79';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  installErrorHandling();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
   await checkInactivity();
   await loadTheme();

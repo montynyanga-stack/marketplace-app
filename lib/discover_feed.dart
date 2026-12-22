@@ -418,7 +418,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
                 color: cs.primaryContainer.withOpacity(0.45),
                 borderRadius: BorderRadius.circular(22),
               ),
-              child: Text('What are you selling?',
+              child: Text('What\'s on your mind?',
                   style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant)),
             ),
           ),
