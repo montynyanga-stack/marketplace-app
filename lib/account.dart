@@ -5,6 +5,7 @@ import 'legal.dart';
 import 'launch_banner.dart';
 import 'profile.dart';
 import 'verification.dart';
+import 'support.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -254,6 +255,19 @@ class _AccountTabState extends State<AccountTab> {
             icon: Icons.gavel_outlined,
             label: 'Terms, Privacy & Rules',
             onTap: () => go(const LegalScreen())),
+        _MenuTile(
+            icon: Icons.support_agent,
+            label: 'Support',
+            onTap: () => go(const SupportScreen())),
+        ValueListenableBuilder<bool>(
+          valueListenable: adminNotifier,
+          builder: (_, isAdmin, __) => isAdmin
+              ? _MenuTile(
+                  icon: Icons.inbox_outlined,
+                  label: 'Support inbox (admin)',
+                  onTap: () => go(const SupportInboxScreen()))
+              : const SizedBox.shrink(),
+        ),
         _MenuTile(
             icon: Icons.verified_outlined,
             label: 'Get verified',
