@@ -762,8 +762,11 @@ class _SellFormScreenState extends State<SellFormScreen> {
                               padding: EdgeInsets.only(bottom: 12),
                               child: Center(child: CircularProgressIndicator()),
                             ),
+                          if (fields.isNotEmpty)
+                            const SvSectionTitle('Product details'),
                           for (final f in fields) attrField(f),
                           if (showBulk) ...[
+                            const SvSectionTitle('Bulk order'),
                             TextField(
                               controller: minQtyCtrl,
                               keyboardType: TextInputType.number,
