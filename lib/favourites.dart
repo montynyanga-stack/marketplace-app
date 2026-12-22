@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
+import 'design.dart';
 import 'blocked.dart';
 import 'listings.dart';
 
@@ -117,26 +119,24 @@ class _FavouritesTabState extends State<FavouritesTab> {
                     child: CircularProgressIndicator(),
                   )
                 : error != null
-                    ? Center(
-                        child: Text(
-                          error!,
-                          textAlign: TextAlign.center,
-                        ),
-                      )
+                    ? SvEmptyState(
+                        icon: LucideIcons.circleAlert,
+                        title: error!,
+                        actionLabel: 'Retry',
+                        onAction: load)
                     : items.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'Tap the heart on a listing to save it.',
-                            ),
-                          )
+                        ? const SvEmptyState(
+                            icon: LucideIcons.heart,
+                            title: 'No favourites yet',
+                            message: 'Tap the heart on a listing to save it.')
                         : GridView.builder(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(Sp.x12),
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
                               childAspectRatio: 0.70,
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 8,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
                             ),
                             itemCount: items.length,
                             itemBuilder: (context, i) =>
