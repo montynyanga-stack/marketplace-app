@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
 import 'emoji_panel.dart';
 import 'feed_post.dart' show shortAgo;
 import 'reactions.dart';
+import 'app_icons.dart';
 import 'profile.dart';
 import 'social.dart';
 
@@ -387,7 +389,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
               ? null
               : NetworkImage(supabase.storage.from('avatars').getPublicUrl(ap)),
           child: ap.isEmpty
-              ? Icon(Icons.person, size: reply ? 16 : 20, color: Colors.white)
+              ? Icon(LucideIcons.userRound, size: reply ? 16 : 20, color: Colors.white)
               : null,
         )),
         const SizedBox(width: 10),
@@ -435,7 +437,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
               ),
               if (cLikes > 0) ...[
                 const SizedBox(width: 16),
-                Icon(Icons.thumb_up, size: 12, color: fbBlue),
+                Icon(LucideIcons.thumbsUp, size: 12, color: fbBlue),
                 const SizedBox(width: 4),
                 Text('$cLikes',
                     style: TextStyle(
@@ -473,8 +475,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
           onTap: () => toggleCommentLike(cid),
           child: Padding(
             padding: const EdgeInsets.only(left: 8, top: 4, bottom: 8),
-            child: Icon(cLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                size: 19, color: cLiked ? fbBlue : Colors.grey.shade600),
+            child: Icon(LucideIcons.thumbsUp,
+                size: 20, color: cLiked ? kIconActive : kIconGrey),
           ),
         ),
       ]),
@@ -493,10 +495,10 @@ class _CommentsSheetState extends State<_CommentsSheet> {
           if (r != null) react(r);
         },
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(9),
           child: plain
-              ? Icon(mine == 'like' ? Icons.thumb_up : Icons.thumb_up_outlined,
-                  size: 27, color: mine == 'like' ? fbBlue : _ink)
+              ? Icon(LucideIcons.thumbsUp,
+                  size: 26, color: mine == 'like' ? kIconActive : kIconGrey)
               : Text(reactionEmoji[mine]!,
                   style: const TextStyle(fontSize: 25, height: 1.1)),
         ),
@@ -536,8 +538,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
               behavior: HitTestBehavior.opaque,
               onTap: () => focus.requestFocus(),
               child: const Padding(
-                padding: EdgeInsets.all(8),
-                child: Icon(Icons.chat_bubble_outline, size: 26, color: _ink),
+                padding: EdgeInsets.all(9),
+                child: Icon(LucideIcons.messageSquare, size: 26, color: kIconGrey),
               ),
             ),
             GestureDetector(
@@ -547,12 +549,9 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                 say('Link copied. Paste it to share.');
                 widget.onShare?.call();
               },
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Transform.flip(
-                    flipX: true,
-                    child: const Icon(Icons.reply_outlined,
-                        size: 28, color: _ink)),
+              child: const Padding(
+                padding: EdgeInsets.all(9),
+                child: Icon(LucideIcons.forward, size: 26, color: kIconGrey),
               ),
             ),
           ]),
@@ -585,7 +584,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   replyTo = null;
                   ctrl.clear();
                 }),
-                child: Icon(Icons.close, size: 16, color: Colors.grey.shade700),
+                child: Icon(LucideIcons.x, size: 16, color: Colors.grey.shade700),
               ),
             ]),
           ),
@@ -622,7 +621,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   onPressed: () => insert('@'),
-                  icon: Icon(Icons.alternate_email,
+                  icon: Icon(LucideIcons.atSign,
                       size: 22, color: Colors.grey.shade700),
                 ),
                 IconButton(
@@ -630,8 +629,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   onPressed: toggleEmoji,
                   icon: Icon(
                       showEmoji
-                          ? Icons.keyboard_outlined
-                          : Icons.emoji_emotions_outlined,
+                          ? LucideIcons.keyboard
+                          : LucideIcons.smile,
                       size: 22,
                       color: Colors.grey.shade700),
                 ),
@@ -641,7 +640,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
           if (has)
             IconButton(
               onPressed: sending ? null : send,
-              icon: Icon(Icons.send_rounded, color: cs.primary),
+              icon: Icon(LucideIcons.sendHorizontal, color: cs.primary),
             ),
         ]),
         if (showEmoji)

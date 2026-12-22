@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'chat_view.dart';
 import 'common.dart';
 import 'feed_post.dart' show shortAgo;
@@ -146,15 +147,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   IconData iconOf(String? kind) {
     switch (kind) {
       case 'comment':
-        return Icons.chat_bubble;
+        return LucideIcons.messageSquare;
       case 'message':
-        return Icons.mail;
+        return LucideIcons.mail;
       case 'request':
-        return Icons.campaign;
+        return LucideIcons.megaphone;
       case 'offer':
-        return Icons.local_offer;
+        return LucideIcons.tag;
       default:
-        return Icons.thumb_up;
+        return LucideIcons.thumbsUp;
     }
   }
 
@@ -264,7 +265,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                             .from('avatars')
                                             .getPublicUrl(ap)),
                                     child: ap.isEmpty
-                                        ? Icon(Icons.person, color: cs.primary)
+                                        ? Icon(LucideIcons.userRound, color: cs.primary)
                                         : null,
                                   )),
                                   Positioned(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'chat_view.dart';
 import 'common.dart';
@@ -149,7 +150,7 @@ class _WantedStripState extends State<WantedStrip> {
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 8, 4),
         child: Row(children: [
-          Icon(Icons.campaign_outlined, color: cs.primary, size: 22),
+          Icon(LucideIcons.megaphone, color: cs.primary, size: 22),
           const SizedBox(width: 6),
           const Expanded(
             child: Text('Wanted by buyers',
@@ -165,7 +166,7 @@ class _WantedStripState extends State<WantedStrip> {
             ),
           FilledButton.tonalIcon(
             onPressed: newRequest,
-            icon: const Icon(Icons.add, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: const Text('Request'),
             style: FilledButton.styleFrom(
                 visualDensity: VisualDensity.compact),
@@ -376,12 +377,12 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
         const SizedBox(height: 4),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.category_outlined, color: cs.primary),
+          leading: Icon(LucideIcons.tags, color: cs.primary),
           title: const Text('Category'),
           subtitle: Text(catId == null
               ? 'Choose a category'
               : _catLabel(allCats, catId)),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(LucideIcons.chevronRight),
           onTap: () async {
             final v = await _pickOne(context, 'Choose a category', [
               for (final x in leaves)
@@ -392,10 +393,10 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.location_on, color: Colors.red),
+          leading: const Icon(LucideIcons.mapPin, color: Colors.red),
           title: const Text('Area (optional)'),
           subtitle: Text(locName()),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(LucideIcons.chevronRight),
           onTap: () async {
             final v = await _pickOne(context, 'Choose an area', [
               for (final x in locs) MapEntry('${x['id']}', '${x['name']}'),
@@ -642,7 +643,7 @@ class _BuyerRequestScreenState extends State<BuyerRequestScreen> {
                   ? null
                   : NetworkImage(
                       supabase.storage.from('avatars').getPublicUrl(av)),
-              child: av.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
+              child: av.isEmpty ? Icon(LucideIcons.userRound, color: cs.primary) : null,
             ),
           ),
           const SizedBox(width: 10),
@@ -661,10 +662,10 @@ class _BuyerRequestScreenState extends State<BuyerRequestScreen> {
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          if (budget.isNotEmpty) chip(cs, Icons.payments_outlined, 'Budget $budget'),
-          if (cat.isNotEmpty) chip(cs, Icons.category_outlined, cat),
-          if (areaName.isNotEmpty) chip(cs, Icons.location_on_outlined, areaName),
-          if (!open) chip(cs, Icons.lock_outline, 'Closed'),
+          if (budget.isNotEmpty) chip(cs, LucideIcons.banknote, 'Budget $budget'),
+          if (cat.isNotEmpty) chip(cs, LucideIcons.tags, cat),
+          if (areaName.isNotEmpty) chip(cs, LucideIcons.mapPin, areaName),
+          if (!open) chip(cs, LucideIcons.lockKeyhole, 'Closed'),
         ]),
         if (details.isNotEmpty) ...[
           const SizedBox(height: 14),
@@ -711,7 +712,7 @@ class _BuyerRequestScreenState extends State<BuyerRequestScreen> {
         else
           FilledButton.icon(
             onPressed: sendOffer,
-            icon: const Icon(Icons.local_offer_outlined),
+            icon: const Icon(LucideIcons.tag),
             label: const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text('I can sell this', style: TextStyle(fontSize: 16)),
@@ -747,7 +748,7 @@ class _BuyerRequestScreenState extends State<BuyerRequestScreen> {
                   : NetworkImage(
                       supabase.storage.from('avatars').getPublicUrl(av)),
               child: av.isEmpty
-                  ? Icon(Icons.person, size: 18, color: cs.primary)
+                  ? Icon(LucideIcons.userRound, size: 18, color: cs.primary)
                   : null,
             ),
           ),
@@ -1077,7 +1078,7 @@ class _WantedScreenState extends State<WantedScreen> {
                         builder: (_) => const NewRequestScreen()));
                 if (ok == true) load();
               },
-              icon: const Icon(Icons.add),
+              icon: const Icon(LucideIcons.plus),
               label: const Text('Request'),
             ),
       body: RefreshIndicator(onRefresh: load, child: body),

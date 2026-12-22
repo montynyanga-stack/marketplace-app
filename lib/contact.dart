@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'common.dart';
 import 'chat.dart';
@@ -105,7 +106,7 @@ class _ContactButtonsState extends State<ContactButtons> {
             Expanded(
               child: FilledButton.icon(
                 onPressed: busy ? null : call,
-                icon: const Icon(Icons.call),
+                icon: const Icon(LucideIcons.phone),
                 label: const Text('Call'),
               ),
             ),
@@ -113,7 +114,7 @@ class _ContactButtonsState extends State<ContactButtons> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: busy ? null : whatsapp,
-                icon: const Icon(Icons.chat),
+                icon: const Icon(LucideIcons.messageCircle),
                 label: const Text('WhatsApp'),
               ),
             ),
@@ -124,7 +125,7 @@ class _ContactButtonsState extends State<ContactButtons> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: busy ? null : message,
-            icon: const Icon(Icons.message_outlined),
+            icon: const Icon(LucideIcons.messageCircle),
             label: const Text('Message in app'),
           ),
         ),

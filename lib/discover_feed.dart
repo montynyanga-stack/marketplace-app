@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'feed_post.dart';
@@ -301,7 +302,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           ListTile(
-              leading: const Icon(Icons.apps),
+              leading: const Icon(LucideIcons.layoutGrid),
               title: const Text('All categories'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -357,7 +358,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           width: 34,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) =>
-              Icon(Icons.shopping_bag_outlined, size: 30, color: cs.primary),
+              Icon(LucideIcons.shoppingBag, size: 30, color: cs.primary),
         ),
         const SizedBox(width: 6),
         Expanded(
@@ -368,20 +369,20 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
                   letterSpacing: -0.5,
                   color: cs.primary)),
         ),
-        roundBtn(cs, Icons.search,
+        roundBtn(cs, LucideIcons.search,
             () => setState(() => showSearch = !showSearch)),
         ValueListenableBuilder<int>(
           valueListenable: notifUnread,
           builder: (_, n, __) => roundBtn(
               cs,
-              Icons.notifications_none,
+              LucideIcons.bell,
               () => Navigator.push(
                   context,
                   MaterialPageRoute(
                       builder: (_) => const NotificationsScreen())),
               badge: n),
         ),
-        roundBtn(cs, Icons.messenger_outline,
+        roundBtn(cs, LucideIcons.messageCircle,
             () => widget.onOpenChats?.call(),
             badge: widget.unread),
       ]),
@@ -402,7 +403,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           backgroundImage: av.isEmpty
               ? null
               : NetworkImage(supabase.storage.from('avatars').getPublicUrl(av)),
-          child: av.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
+          child: av.isEmpty ? Icon(LucideIcons.userRound, color: cs.primary) : null,
         )),
         const SizedBox(width: 10),
         Expanded(
@@ -429,7 +430,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
           child: const Padding(
             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.photo_library, color: Colors.green, size: 24),
+              Icon(LucideIcons.image, color: Colors.green, size: 24),
               Text('Photo', style: TextStyle(fontSize: 11)),
             ]),
           ),
@@ -448,7 +449,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         onSubmitted: (_) => load(),
         decoration: InputDecoration(
           hintText: 'Search for products...',
-          prefixIcon: const Icon(Icons.search),
+          prefixIcon: const Icon(LucideIcons.search),
           isDense: true,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(24),
@@ -517,11 +518,11 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
         children: [
-          chip(cs, Icons.dynamic_feed, 'All', catId == null, () {
+          chip(cs, LucideIcons.layoutList, 'All', catId == null, () {
             searchCtrl.clear();
             setCat(null, 'Categories');
           }),
-          chip(cs, Icons.grid_view, catName, catId != null, pickCategory),
+          chip(cs, LucideIcons.layoutGrid, catName, catId != null, pickCategory),
         ],
       ),
     );

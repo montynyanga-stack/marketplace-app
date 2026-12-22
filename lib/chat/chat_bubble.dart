@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 
 import 'chat_helpers.dart';
@@ -130,8 +131,8 @@ class ChatBubble extends StatelessWidget {
                       const SizedBox(width: 4),
                       Icon(
                         readAt != null
-                            ? Icons.done_all
-                            : Icons.done,
+                            ? LucideIcons.checkCheck
+                            : LucideIcons.check,
                         size: 16,
                         color: readAt != null
                             ? tickBlue

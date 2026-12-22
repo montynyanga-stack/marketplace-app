@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../common.dart';
@@ -415,7 +416,7 @@ class _ChatScreenState extends State<ChatScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(
-                Icons.wifi_off,
+                LucideIcons.wifiOff,
                 size: 42,
               ),
               const SizedBox(height: 12),
@@ -578,7 +579,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           ),
                         )
                       : const Icon(
-                          Icons.send,
+                          LucideIcons.send,
                           color: Colors.white,
                           size: 20,
                         ),
@@ -632,7 +633,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Row(
                 children: [
                   const Icon(
-                    Icons.shopping_bag_outlined,
+                    LucideIcons.shoppingBag,
                     size: 17,
                   ),
                   const SizedBox(width: 8),

@@ -1,5 +1,6 @@
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const stickerList = [
   '👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉',
@@ -36,8 +37,8 @@ class EmojiPanel extends StatelessWidget {
         child: Column(
           children: [
             const TabBar(tabs: [
-              Tab(icon: Icon(Icons.emoji_emotions_outlined), text: 'Emoji'),
-              Tab(icon: Icon(Icons.sticky_note_2_outlined), text: 'Stickers'),
+              Tab(icon: Icon(LucideIcons.smile), text: 'Emoji'),
+              Tab(icon: Icon(LucideIcons.sticker), text: 'Stickers'),
             ]),
             Expanded(
               child: TabBarView(

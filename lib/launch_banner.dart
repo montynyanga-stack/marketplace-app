@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Small "Founding Member" badge.
 class FoundingBadge extends StatelessWidget {
@@ -14,7 +15,7 @@ class FoundingBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: const Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.workspace_premium, size: 15, color: Colors.white),
+        Icon(LucideIcons.award, size: 15, color: Colors.white),
         SizedBox(width: 5),
         Text('Founding Member',
             style: TextStyle(
@@ -57,7 +58,7 @@ class _LaunchBannerState extends State<LaunchBanner> {
         ],
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.workspace_premium, color: Colors.white, size: 30),
+        const Icon(LucideIcons.award, color: Colors.white, size: 30),
         const SizedBox(width: 12),
         const Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -75,7 +76,7 @@ class _LaunchBannerState extends State<LaunchBanner> {
         IconButton(
           visualDensity: VisualDensity.compact,
           onPressed: () => setState(() => _bannerDismissed = true),
-          icon: const Icon(Icons.close, color: Colors.white, size: 20),
+          icon: const Icon(LucideIcons.x, color: Colors.white, size: 20),
         ),
       ]),
     );

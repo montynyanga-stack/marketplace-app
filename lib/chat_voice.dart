@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -130,7 +131,7 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
       child: Row(children: [
         IconButton(
           tooltip: 'Cancel',
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(LucideIcons.trash2),
           onPressed: () => finish(false),
         ),
         const Icon(Icons.fiber_manual_record, color: Colors.red, size: 14),
@@ -162,7 +163,7 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
               foregroundColor: Colors.white,
               minimumSize: const Size(52, 52)),
           tooltip: 'Send',
-          icon: const Icon(Icons.send),
+          icon: const Icon(LucideIcons.send),
           onPressed: () => finish(true),
         ),
       ]),
@@ -310,7 +311,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
         const Positioned(
           right: 0,
           bottom: 0,
-          child: Icon(Icons.mic, size: 22, color: _blue),
+          child: Icon(LucideIcons.mic, size: 22, color: _blue),
         ),
       ]),
     );
@@ -347,7 +348,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
                     : IconButton(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        icon: Icon(playing ? Icons.pause : Icons.play_arrow,
+                        icon: Icon(playing ? LucideIcons.pause : LucideIcons.play,
                             size: 32),
                         onPressed: widget.path == null ? null : toggle,
                       ),

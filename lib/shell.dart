@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'app_icons.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
 import 'blocked.dart';
@@ -202,8 +204,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               children: [
                 Expanded(
                   child: _NavItem(
-                    icon: Icons.home_outlined,
-                    selectedIcon: Icons.home_rounded,
+                    icon: LucideIcons.house,
+                    selectedIcon: LucideIcons.house,
                     label: 'Home',
                     selected: tab == 0,
                     onTap: () => pick(0),
@@ -211,8 +213,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ),
                 Expanded(
                   child: _NavItem(
-                    icon: Icons.storefront_outlined,
-                    selectedIcon: Icons.storefront_rounded,
+                    icon: LucideIcons.store,
+                    selectedIcon: LucideIcons.store,
                     label: 'Market',
                     selected: tab == 1,
                     onTap: () => pick(1),
@@ -220,8 +222,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ),
                 Expanded(
                   child: _NavItem(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    selectedIcon: Icons.chat_bubble_rounded,
+                    icon: LucideIcons.messageCircle,
+                    selectedIcon: LucideIcons.messageCircle,
                     label: 'Chats',
                     badge: unread,
                     selected: tab == 2,
@@ -230,8 +232,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ),
                 Expanded(
                   child: _NavItem(
-                    icon: Icons.person_outline_rounded,
-                    selectedIcon: Icons.person_rounded,
+                    icon: LucideIcons.userRound,
+                    selectedIcon: LucideIcons.userRound,
                     label: 'Account',
                     selected: tab == 3,
                     onTap: () => pick(3),
@@ -265,9 +267,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final iconColor = selected ? cs.onPrimary : cs.onSurfaceVariant;
-    final textColor = selected ? cs.primary : cs.onSurfaceVariant;
+    final color = selected ? kIconActive : kIconGrey;
 
     return InkWell(
       onTap: onTap,
@@ -275,44 +275,27 @@ class _NavItem extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            width: selected ? 54 : 40,
-            height: 30,
-            decoration: BoxDecoration(
-              color: selected ? cs.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(15),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: cs.primary.withOpacity(0.35),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Center(
-              child: Badge(
-                isLabelVisible: badge > 0,
-                label: Text(badge > 99 ? '99+' : '$badge'),
-                child: Icon(selected ? selectedIcon : icon,
-                    color: iconColor, size: 22),
-              ),
+          TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: color),
+            duration: kIconFade,
+            builder: (context, c, _) => Badge(
+              isLabelVisible: badge > 0,
+              label: Text(badge > 99 ? '99+' : '$badge'),
+              child: Icon(selected ? selectedIcon : icon, color: c, size: 24),
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            label,
+          const SizedBox(height: 4),
+          AnimatedDefaultTextStyle(
+            duration: kIconFade,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 11,
               letterSpacing: 0.2,
-              color: textColor,
+              color: color,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
+            child: Text(label),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _yangoPackage = 'com.yandex.yango';
@@ -23,7 +24,7 @@ class HireRiderButton extends StatelessWidget {
       width: double.infinity,
       child: OutlinedButton.icon(
         onPressed: () => hireRider(context),
-        icon: const Icon(Icons.two_wheeler),
+        icon: const Icon(LucideIcons.bike),
         label: const Text('Hire Rider'),
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
@@ -98,7 +99,7 @@ Future<void> _choices(BuildContext context, {required bool web}) {
           ),
           if (web)
             ListTile(
-              leading: const Icon(Icons.open_in_new),
+              leading: const Icon(LucideIcons.externalLink),
               title: const Text('Open the Yango app'),
               subtitle: const Text('If you have it installed'),
               onTap: () {
@@ -107,7 +108,7 @@ Future<void> _choices(BuildContext context, {required bool web}) {
               },
             ),
           ListTile(
-            leading: const Icon(Icons.language),
+            leading: const Icon(LucideIcons.globe),
             title: const Text('Open Yango in the browser'),
             onTap: () {
               Navigator.pop(ctx);
@@ -115,7 +116,7 @@ Future<void> _choices(BuildContext context, {required bool web}) {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.shop_outlined),
+            leading: const Icon(LucideIcons.store),
             title: const Text('Get Yango on Google Play'),
             onTap: () {
               Navigator.pop(ctx);

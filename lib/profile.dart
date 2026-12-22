@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'chat_view.dart';
 import 'common.dart';
 import 'edit_profile.dart';
@@ -203,7 +204,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     : NetworkImage(
                         supabase.storage.from('avatars').getPublicUrl(ap)),
                 child: ap.isEmpty
-                    ? Icon(Icons.person, size: 54, color: cs.primary)
+                    ? Icon(LucideIcons.userRound, size: 54, color: cs.primary)
                     : null,
               ),
             ),
@@ -222,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
             if (isVerified(prof)) ...[
               const SizedBox(width: 6),
-              const Icon(Icons.verified, size: 20, color: Color(0xFF1877F2)),
+              const Icon(LucideIcons.badgeCheck, size: 20, color: Color(0xFF1877F2)),
             ],
           ]),
           if (biz.isNotEmpty && biz != name)
@@ -254,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.location_on_outlined,
+                Icon(LucideIcons.mapPin,
                     size: 18, color: cs.onSurfaceVariant),
                 const SizedBox(width: 4),
                 Text(area!, style: TextStyle(color: cs.onSurfaceVariant)),
@@ -276,7 +277,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       label: const Text('Edit profile'))
                   : FilledButton.icon(
                       onPressed: posts.isEmpty ? null : message,
-                      icon: const Icon(Icons.chat_bubble_outline),
+                      icon: const Icon(LucideIcons.messageCircle),
                       label: const Text('Message')),
             ),
             if (ratingCount > 0 && posts.isNotEmpty) ...[
@@ -306,7 +307,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       context,
                       MaterialPageRoute(
                           builder: (_) => const VerifyScreen())),
-                  icon: const Icon(Icons.verified_outlined),
+                  icon: const Icon(LucideIcons.badgeCheck),
                   label: const Text('Get verified'),
                 ),
               ),

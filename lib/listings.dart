@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'app_icons.dart';
 import 'common.dart';
 import 'listing_detail.dart';
 
@@ -35,9 +37,8 @@ class ListingCard extends StatelessWidget {
                       builder: (context, _) {
                         final isFav = favs.ids.contains(id);
                         return IconButton(
-                          icon: Icon(
-                              isFav ? Icons.favorite : Icons.favorite_border,
-                              color: isFav ? Colors.red : null),
+                          icon: Icon(LucideIcons.heart,
+                              color: isFav ? kIconActive : kIconGrey),
                           onPressed: () async {
                             final err = await favs.toggle(id);
                             if (err != null && context.mounted) {

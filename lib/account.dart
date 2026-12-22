@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'demo_seed.dart';
 import 'social.dart';
 import 'legal.dart';
@@ -123,7 +124,7 @@ class _AccountTabState extends State<AccountTab> {
                           label: Text('Dark')),
                       ButtonSegment(
                           value: ThemeMode.system,
-                          icon: Icon(Icons.phone_android),
+                          icon: Icon(LucideIcons.smartphone),
                           label: Text('System')),
                     ],
                     selected: {mode},
@@ -170,7 +171,7 @@ class _AccountTabState extends State<AccountTab> {
                       style:
                           TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
                   IconButton(
-                    icon: const Icon(Icons.settings, size: 28),
+                    icon: const Icon(LucideIcons.settings2, size: 28),
                     tooltip: 'Appearance',
                     onPressed: openAppearance,
                   ),
@@ -188,7 +189,7 @@ class _AccountTabState extends State<AccountTab> {
                     child: savingPhoto
                         ? const CircularProgressIndicator(strokeWidth: 2)
                         : (avatarUrl == null
-                            ? Icon(Icons.person, size: 56, color: cs.primary)
+                            ? Icon(LucideIcons.userRound, size: 56, color: cs.primary)
                             : null),
                   ),
                   Positioned(
@@ -197,7 +198,7 @@ class _AccountTabState extends State<AccountTab> {
                     child: CircleAvatar(
                       radius: 16,
                       backgroundColor: cs.primary,
-                      child: Icon(Icons.camera_alt,
+                      child: Icon(LucideIcons.camera,
                           size: 16, color: cs.onPrimary),
                     ),
                   ),
@@ -215,7 +216,7 @@ class _AccountTabState extends State<AccountTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.mail_outline, size: 18),
+                  const Icon(LucideIcons.mail, size: 18),
                   const SizedBox(width: 6),
                   Flexible(
                       child: Text(email, overflow: TextOverflow.ellipsis)),
@@ -238,23 +239,23 @@ class _AccountTabState extends State<AccountTab> {
               : const SizedBox.shrink(),
         ),
         _MenuTile(
-            icon: Icons.favorite_border,
+            icon: LucideIcons.heart,
             label: 'Favourites',
             onTap: () => go(const FavouritesScreen())),
         _MenuTile(
-            icon: Icons.storefront_outlined,
+            icon: LucideIcons.store,
             label: 'My Listings',
             onTap: () => go(const MyListingsScreen())),
         _MenuTile(
-            icon: Icons.chat_bubble_outline,
+            icon: LucideIcons.messageCircle,
             label: 'Messages',
             onTap: () => go(const InboxScreen())),
         _MenuTile(
-            icon: Icons.person_outline,
+            icon: LucideIcons.userRound,
             label: 'My Profile',
             onTap: () => go(ProfileScreen(userId: supabase.auth.currentUser!.id))),
         _MenuTile(
-            icon: Icons.campaign_outlined,
+            icon: LucideIcons.megaphone,
             label: 'My requests',
             onTap: () => go(const WantedScreen(mine: true))),
         _MenuTile(
@@ -266,7 +267,7 @@ class _AccountTabState extends State<AccountTab> {
             label: 'Terms, Privacy & Rules',
             onTap: () => go(const LegalScreen())),
         _MenuTile(
-            icon: Icons.support_agent,
+            icon: LucideIcons.headset,
             label: 'Support',
             onTap: () => go(const SupportScreen())),
         ValueListenableBuilder<bool>(
@@ -279,7 +280,7 @@ class _AccountTabState extends State<AccountTab> {
               : const SizedBox.shrink(),
         ),
         _MenuTile(
-            icon: Icons.verified_outlined,
+            icon: LucideIcons.shieldCheck,
             label: 'Get verified',
             onTap: () => go(const VerifyScreen())),
         _MenuTile(
@@ -287,15 +288,15 @@ class _AccountTabState extends State<AccountTab> {
             label: 'Edit Profile',
             onTap: () => go(const EditProfileScreen())),
         _MenuTile(
-            icon: Icons.call_outlined,
+            icon: LucideIcons.phone,
             label: 'Edit Contact',
             onTap: () => go(const EditContactScreen())),
         _MenuTile(
-            icon: Icons.block,
+            icon: LucideIcons.ban,
             label: 'Blocked sellers',
             onTap: () => go(const BlockedScreen())),
         _MenuTile(
-            icon: Icons.logout,
+            icon: LucideIcons.logOut,
             label: 'Log Out',
             color: Colors.red,
             onTap: () => supabase.auth.signOut()),
@@ -352,7 +353,7 @@ class _MenuTile extends StatelessWidget {
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
                             color: c))),
-                Icon(Icons.chevron_right, color: c),
+                Icon(LucideIcons.chevronRight, color: c),
               ],
             ),
           ),

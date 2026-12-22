@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 
@@ -216,7 +217,7 @@ class _SupportScreenState extends State<SupportScreen> {
               const SizedBox(width: 6),
               IconButton.filled(
                 onPressed: sending ? null : send,
-                icon: const Icon(Icons.send_rounded, size: 20),
+                icon: const Icon(LucideIcons.send, size: 20),
               ),
             ]),
           ),

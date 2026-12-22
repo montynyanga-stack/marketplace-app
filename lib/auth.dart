@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'reset_password.dart';
@@ -166,12 +167,12 @@ class _AuthScreenState extends State<AuthScreen> {
       onSubmitted: last && !loading ? (_) => submit() : null,
       decoration: field(
         label,
-        Icons.lock_outline,
+        LucideIcons.lockKeyhole,
         suffix: IconButton(
           tooltip: hidePass ? 'Show password' : 'Hide password',
           icon: Icon(hidePass
-              ? Icons.visibility_outlined
-              : Icons.visibility_off_outlined),
+              ? LucideIcons.eye
+              : LucideIcons.eyeOff),
           onPressed: () => setState(() => hidePass = !hidePass),
         ),
       ),
@@ -237,7 +238,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.name],
-                        decoration: field('Full name', Icons.person_outline),
+                        decoration: field('Full name', LucideIcons.userRound),
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -246,7 +247,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
-                      decoration: field('Email', Icons.mail_outline),
+                      decoration: field('Email', LucideIcons.mail),
                     ),
                     const SizedBox(height: 12),
                     passwordField(passCtrl, 'Password', last: isLogin),

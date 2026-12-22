@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -28,7 +29,7 @@ class Photo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null) {
-      return Container(color: Colors.grey.shade300, child: const Center(child: Icon(Icons.image, color: Colors.grey)));
+      return Container(color: Colors.grey.shade300, child: const Center(child: Icon(LucideIcons.image, color: Colors.grey)));
     }
     return Image.network(
       url!,
@@ -55,7 +56,7 @@ class PhotoGallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (urls.isEmpty) {
-      return Container(color: Colors.grey.shade300, child: const Center(child: Icon(Icons.image, color: Colors.grey, size: 48)));
+      return Container(color: Colors.grey.shade300, child: const Center(child: Icon(LucideIcons.image, color: Colors.grey, size: 48)));
     }
     return PageView.builder(
       itemCount: urls.length,

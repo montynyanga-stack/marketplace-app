@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 import 'feed_post.dart' show shortAgo;
 import 'profile.dart';
@@ -226,7 +227,7 @@ class _ReactionsScreenState extends State<ReactionsScreen> {
                   : NetworkImage(
                       supabase.storage.from('avatars').getPublicUrl(ap)),
               child: ap.isEmpty
-                  ? const Icon(Icons.person, size: 30, color: Colors.white)
+                  ? const Icon(LucideIcons.userRound, size: 30, color: Colors.white)
                   : null,
             )),
             Positioned(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
@@ -433,7 +434,7 @@ class _ChatScreenState extends State<ChatScreen> {
           decoration: BoxDecoration(
               color: color, borderRadius: BorderRadius.circular(18)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.block, size: 16, color: meta),
+            Icon(LucideIcons.ban, size: 16, color: meta),
             const SizedBox(width: 6),
             Text(
                 mine ? 'You deleted this message' : 'This message was deleted',
@@ -463,9 +464,9 @@ class _ChatScreenState extends State<ChatScreen> {
         const SizedBox(width: 3),
         Icon(
             state == null
-                ? (read ? Icons.done_all : Icons.check)
+                ? (read ? LucideIcons.checkCheck : LucideIcons.check)
                 : state == 'sending'
-                    ? Icons.schedule
+                    ? LucideIcons.clock
                     : Icons.error_outline,
             color: state == 'failed' ? Colors.red : (read ? tickBlue : meta),
             size: 16),
@@ -659,8 +660,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         IconButton(
                           tooltip: 'Emoji and stickers',
                           icon: Icon(showEmoji
-                              ? Icons.keyboard_outlined
-                              : Icons.emoji_emotions_outlined),
+                              ? LucideIcons.keyboard
+                              : LucideIcons.smile),
                           onPressed: toggleEmoji,
                         ),
                         Expanded(
@@ -680,12 +681,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                         IconButton(
                           tooltip: 'Document',
-                          icon: const Icon(Icons.attach_file),
+                          icon: const Icon(LucideIcons.paperclip),
                           onPressed: sendDoc,
                         ),
                         IconButton(
                           tooltip: 'Photo',
-                          icon: const Icon(Icons.photo_camera_outlined),
+                          icon: const Icon(LucideIcons.camera),
                           onPressed: sendPhoto,
                         ),
                         const SizedBox(width: 4),
@@ -702,7 +703,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   onPressed: hasText
                       ? () => send()
                       : () => setState(() => recording = true),
-                  icon: Icon(hasText ? Icons.send : Icons.mic)),
+                  icon: Icon(hasText ? LucideIcons.send : LucideIcons.mic)),
             ]),
           ),
         if (showEmoji)
@@ -803,30 +804,30 @@ class _ChatScreenState extends State<ChatScreen> {
     final canCopy = m['media_path'] == null && body.isNotEmpty;
     return AppBar(
       leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
           onPressed: () => setState(() => selected = null)),
       title: const Text('1 selected', style: TextStyle(fontSize: 18)),
       actions: [
         IconButton(
             tooltip: 'Reply',
-            icon: const Icon(Icons.reply),
+            icon: const Icon(LucideIcons.reply),
             onPressed: () => replySel(m, key)),
         if (canCopy)
           IconButton(
               tooltip: 'Copy',
-              icon: const Icon(Icons.copy),
+              icon: const Icon(LucideIcons.copy),
               onPressed: () {
                 copyText(context, body);
                 setState(() => selected = null);
               }),
         IconButton(
             tooltip: 'Forward',
-            icon: const Icon(Icons.forward),
+            icon: const Icon(LucideIcons.forward),
             onPressed: () => forwardSel(m)),
         if (mine)
           IconButton(
               tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(LucideIcons.trash2),
               onPressed: () => deleteSel(key)),
       ],
     );

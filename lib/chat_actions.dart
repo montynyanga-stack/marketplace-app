@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
 import 'chat.dart';
@@ -111,7 +112,7 @@ class ReplyBar extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.close), onPressed: onClose),
+              IconButton(icon: const Icon(LucideIcons.x), onPressed: onClose),
             ],
           ),
         ),

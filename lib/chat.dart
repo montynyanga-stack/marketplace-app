@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'chat_view.dart';
@@ -180,7 +181,7 @@ class _InboxScreenState extends State<InboxScreen> {
             child: TextField(
                 onChanged: (v) => setState(() => query = v),
                 decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(LucideIcons.search),
                     hintText: 'Search name or product'))),
         Wrap(spacing: 8, children: [
           for (final f in ['All', 'Unread', 'Buying', 'Selling'])
@@ -230,7 +231,7 @@ class _InboxScreenState extends State<InboxScreen> {
         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         Row(children: [
           if (mine) ...[
-            Icon(last?['read_at'] != null ? Icons.done_all : Icons.check,
+            Icon(last?['read_at'] != null ? LucideIcons.checkCheck : LucideIcons.check,
                 size: 16, color: last?['read_at'] != null ? tickBlue : null),
             const SizedBox(width: 4),
           ],
