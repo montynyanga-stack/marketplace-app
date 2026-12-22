@@ -44,7 +44,7 @@ class Photo extends StatelessWidget {
                       width: 24,
                       height: 24,
                       child: CircularProgressIndicator(strokeWidth: 2)))),
-      errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade300, child: const Center(child: Icon(Icons.broken_image, color: Colors.grey))),
+      errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade300, child: const Center(child: Icon(LucideIcons.imageOff, color: Colors.grey))),
     );
   }
 }

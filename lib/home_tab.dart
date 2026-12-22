@@ -9,18 +9,18 @@ import 'favourites.dart';
 IconData categoryIcon(String name) {
   final n = name.toLowerCase();
   if (n.contains('phone')) return LucideIcons.smartphone;
-  if (n.contains('fashion') || n.contains('cloth')) return Icons.checkroom;
-  if (n.contains('shoe')) return Icons.directions_walk;
-  if (n.contains('computer') || n.contains('laptop')) return Icons.laptop;
-  if (n.contains('electronic')) return Icons.devices;
+  if (n.contains('fashion') || n.contains('cloth')) return LucideIcons.shirt;
+  if (n.contains('shoe')) return LucideIcons.footprints;
+  if (n.contains('computer') || n.contains('laptop')) return LucideIcons.laptop;
+  if (n.contains('electronic')) return LucideIcons.monitorSmartphone;
   if (n.contains('furniture') || n.contains('appliance')) {
-    return Icons.chair_outlined;
+    return LucideIcons.armchair;
   }
   if (n.contains('restaurant') || n.contains('food')) return LucideIcons.utensils;
   if (n.contains('wholesale') || n.contains('bulk')) {
     return LucideIcons.package;
   }
-  if (n.contains('beauty')) return Icons.face_retouching_natural;
+  if (n.contains('beauty')) return LucideIcons.sparkles;
   if (n.contains('home') || n.contains('garden')) return LucideIcons.house;
   return LucideIcons.tags;
 }
