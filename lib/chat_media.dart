@@ -285,7 +285,7 @@ class DocTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(6),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.insert_drive_file_outlined, size: 36),
+          const Icon(LucideIcons.fileText, size: 32),
           const SizedBox(width: 10),
           Flexible(
             child: Column(

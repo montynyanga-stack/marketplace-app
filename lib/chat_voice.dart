@@ -9,8 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'chat_media.dart';
 import 'chat.dart';
+import 'design.dart';
 
-const _green = Color(0xFF1DAA61);
 const _blue = Color(0xFF34B7F1);
 
 Future<Map<String, dynamic>> sendVoice(
@@ -134,7 +134,11 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
           icon: const Icon(LucideIcons.trash2),
           onPressed: () => finish(false),
         ),
-        const Icon(Icons.fiber_manual_record, color: Colors.red, size: 14),
+        Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+                color: context.sv.error, shape: BoxShape.circle)),
         const SizedBox(width: 6),
         Text(_fmt(secs), style: const TextStyle(fontSize: 16)),
         Expanded(
@@ -150,7 +154,7 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
                     height: 4 + v * 32,
                     margin: const EdgeInsets.symmetric(horizontal: 1),
                     decoration: BoxDecoration(
-                        color: _green,
+                        color: context.sv.brandPrimary,
                         borderRadius: BorderRadius.circular(2)),
                   ),
               ],
@@ -159,9 +163,9 @@ class _VoiceRecorderBarState extends State<VoiceRecorderBar> {
         ),
         IconButton.filled(
           style: IconButton.styleFrom(
-              backgroundColor: _green,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(52, 52)),
+              backgroundColor: context.sv.brandPrimary,
+              foregroundColor: context.sv.surface,
+              minimumSize: const Size(46, 46)),
           tooltip: 'Send',
           icon: const Icon(LucideIcons.send),
           onPressed: () => finish(true),
@@ -324,7 +328,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
         (pos.inMilliseconds / (total * 1000)).clamp(0.0, 1.0).toDouble();
     const w = 140.0;
     const ball = 12.0;
-    final ballColor = played ? _blue : _green;
+    final ballColor = played ? _blue : context.sv.brandPrimary;
     final shown =
         (playing || pos > Duration.zero) ? pos.inSeconds : widget.seconds;
     return Row(mainAxisSize: MainAxisSize.min, children: [
@@ -339,8 +343,8 @@ class _VoicePlayerState extends State<VoicePlayer> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               SizedBox(
-                width: 38,
-                height: 36,
+                width: 44,
+                height: 44,
                 child: loading
                     ? const Padding(
                         padding: EdgeInsets.all(9),
@@ -348,8 +352,9 @@ class _VoicePlayerState extends State<VoicePlayer> {
                     : IconButton(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
+                        tooltip: playing ? 'Pause' : 'Play',
                         icon: Icon(playing ? LucideIcons.pause : LucideIcons.play,
-                            size: 32),
+                            size: 28),
                         onPressed: widget.path == null ? null : toggle,
                       ),
               ),
@@ -390,7 +395,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 40),
+            padding: const EdgeInsets.only(left: 46),
             child: Text(_fmt(shown), style: const TextStyle(fontSize: 12)),
           ),
         ],

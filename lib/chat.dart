@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
+import 'design.dart';
 import 'chat_view.dart';
 import 'profile.dart';
 
@@ -65,11 +66,12 @@ Future<Map<String, String>> loadNames(Iterable<String> ids) async {
   };
 }
 
-Widget avatar(String name, [String? id]) => Builder(
+Widget avatar(String name, [String? id, double? radius]) => Builder(
     builder: (context) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => openProfile(context, id),
         child: CircleAvatar(
+                radius: radius,
             backgroundImage:
                 photoOf(id) == null ? null : NetworkImage(photoOf(id)!),
             child: photoOf(id) != null
@@ -173,23 +175,36 @@ class _InboxScreenState extends State<InboxScreen> {
               : (filter == 'Buying') == buying);
       return matches && text.toLowerCase().contains(query.toLowerCase());
     }).toList();
+    final c = context.sv;
     return Scaffold(
-      appBar: AppBar(title: const Text('Messages')),
+      appBar: AppBar(
+          title: Text('Messages',
+              style: SvText.screenTitle.copyWith(color: c.textPrimary))),
       body: Column(children: [
         Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: Sp.page),
             child: TextField(
                 onChanged: (v) => setState(() => query = v),
                 decoration: const InputDecoration(
-                    prefixIcon: Icon(LucideIcons.search),
+                    isDense: true,
+                    prefixIcon: Icon(LucideIcons.search, size: 18),
                     hintText: 'Search name or product'))),
-        Wrap(spacing: 8, children: [
-          for (final f in ['All', 'Unread', 'Buying', 'Selling'])
-            ChoiceChip(
-                label: Text(f),
-                selected: filter == f,
-                onSelected: (_) => setState(() => filter = f)),
-        ]),
+        SizedBox(
+          height: 56,
+          child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                  horizontal: Sp.page, vertical: Sp.x8),
+              children: [
+                for (final f in ['All', 'Unread', 'Buying', 'Selling'])
+                  Padding(
+                      padding: const EdgeInsets.only(right: Sp.x8),
+                      child: SvChip(
+                          label: f,
+                          selected: filter == f,
+                          onTap: () => setState(() => filter = f))),
+              ]),
+        ),
         Expanded(
           child: loading
               ? const Center(child: CircularProgressIndicator())
@@ -198,11 +213,18 @@ class _InboxScreenState extends State<InboxScreen> {
                   child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        if (error != null || shown.isEmpty)
-                          Padding(
-                              padding: const EdgeInsets.all(32),
-                              child: Center(
-                                  child: Text(error ?? 'No conversations.'))),
+                        if (error != null)
+                          SvEmptyState(
+                              icon: LucideIcons.messageCircle,
+                              title: error!,
+                              actionLabel: 'Retry',
+                              onAction: load)
+                        else if (shown.isEmpty)
+                          SvEmptyState(
+                              icon: LucideIcons.messageCircle,
+                              title: items.isEmpty
+                                  ? 'No conversations yet'
+                                  : 'No conversations match'),
                         for (final c in shown) tile(c),
                       ])),
         ),
@@ -224,31 +246,14 @@ class _InboxScreenState extends State<InboxScreen> {
         : lastBody.isEmpty
             ? '📷 Photo'
             : lastBody;
-    return ListTile(
-      leading: avatar(name, otherId(c)),
-      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        Row(children: [
-          if (mine) ...[
-            Icon(last?['read_at'] != null ? LucideIcons.checkCheck : LucideIcons.check,
-                size: 16, color: last?['read_at'] != null ? tickBlue : null),
-            const SizedBox(width: 4),
-          ],
-          Expanded(
-              child: Text(preview,
-                  maxLines: 1, overflow: TextOverflow.ellipsis)),
-        ]),
-      ]),
-      trailing: last == null
-          ? null
-          : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(day(at(last)) == 'Today' ? clock(at(last)) : day(at(last))),
-              if (count > 0)
-                Badge(
-                    label: Text('$count'),
-                    backgroundColor: const Color(0xFF00A884)),
-            ]),
+    final c0 = context.sv;
+    final bold = count > 0 ? FontWeight.w700 : FontWeight.w400;
+    final time = last == null
+        ? ''
+        : day(at(last)) == 'Today'
+            ? clock(at(last))
+            : day(at(last));
+    return InkWell(
       onTap: () async {
         await Navigator.push(
             context,
@@ -257,11 +262,67 @@ class _InboxScreenState extends State<InboxScreen> {
                     ChatScreen(conversationId: c['id'], title: title)));
         load();
       },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 76),
+        padding: const EdgeInsets.symmetric(horizontal: Sp.page, vertical: 11),
+        decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: c0.divider))),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          avatar(name, otherId(c), 24),
+          const SizedBox(width: Sp.x12),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SvText.cardTitle.copyWith(
+                            color: c0.textPrimary,
+                            fontWeight: count > 0 ? FontWeight.w700 : null))),
+                const SizedBox(width: Sp.x8),
+                Text(time,
+                    style: TextStyle(fontSize: 11.5, color: c0.textMuted)),
+              ]),
+              const SizedBox(height: 2),
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: c0.textMuted)),
+              const SizedBox(height: 3),
+              Row(children: [
+                if (mine) ...[
+                  Icon(
+                      last?['read_at'] != null
+                          ? LucideIcons.checkCheck
+                          : LucideIcons.check,
+                      size: 15,
+                      color:
+                          last?['read_at'] != null ? tickBlue : c0.textMuted),
+                  const SizedBox(width: 4),
+                ],
+                Expanded(
+                    child: Text(preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: bold,
+                            color:
+                                count > 0 ? c0.textPrimary : c0.textSecondary))),
+                if (count > 0) ...[
+                  const SizedBox(width: Sp.x8),
+                  Badge(
+                      label: Text('$count'),
+                      backgroundColor: c0.brandPrimary,
+                      textColor: c0.surface),
+                ],
+              ]),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }
-
-
-
-
-
