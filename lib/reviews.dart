@@ -1,3 +1,5 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'design.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
@@ -168,16 +170,14 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
                   if (!isMe)
                     FilledButton.icon(
                       onPressed: writeReview,
-                      icon: const Icon(Icons.star_outline),
+                      icon: const Icon(LucideIcons.star),
                       label: const Text('Write a review'),
                     ),
                   const SizedBox(height: 12),
                   if (error != null) Center(child: Text(error!)),
                   if (error == null && items.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: Text('No reviews yet.')),
-                    ),
+                    const SvEmptyState(
+                        icon: LucideIcons.star, title: 'No reviews yet.'),
                   for (final r in items)
                     Card(
                       child: Padding(

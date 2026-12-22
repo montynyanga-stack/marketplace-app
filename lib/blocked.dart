@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 
@@ -81,9 +82,11 @@ class _BlockedScreenState extends State<BlockedScreen> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null
-              ? Center(child: Text(error!))
+              ? SvEmptyState(icon: LucideIcons.circleAlert, title: error!)
               : people.isEmpty
-                  ? const Center(child: Text('You have not blocked anyone.'))
+                  ? const SvEmptyState(
+                      icon: LucideIcons.ban,
+                      title: 'You have not blocked anyone.')
                   : ListView.separated(
                       itemCount: people.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'design.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -277,8 +278,9 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
                   textAlign: TextAlign.center)));
     } else if (threads.isEmpty) {
       body = ListView(children: const [
-        SizedBox(height: 120),
-        Center(child: Text('No support messages yet.')),
+        SizedBox(height: 80),
+        SvEmptyState(
+            icon: LucideIcons.headset, title: 'No support messages yet.'),
       ]);
     } else {
       body = ListView.separated(

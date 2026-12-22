@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'chat_view.dart';
@@ -692,7 +693,7 @@ class _BuyerRequestScreenState extends State<BuyerRequestScreen> {
             const SizedBox(height: 14),
             OutlinedButton.icon(
               onPressed: busy ? null : closeRequest,
-              icon: const Icon(Icons.check_circle_outline),
+              icon: const Icon(LucideIcons.circleCheck),
               label: const Text('I found it. Close request'),
             ),
           ],
@@ -706,8 +707,8 @@ class _BuyerRequestScreenState extends State<BuyerRequestScreen> {
               color: Colors.green.withOpacity(0.10),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Row(children: [
-              Icon(Icons.check_circle, color: Colors.green),
+            child: Row(children: [
+              Icon(LucideIcons.circleCheck, color: context.sv.success),
               SizedBox(width: 10),
               Expanded(
                   child: Text(
@@ -929,8 +930,8 @@ class _OfferSheetState extends State<_OfferSheet> {
                                 maxLines: 1, overflow: TextOverflow.ellipsis),
                             subtitle: Text(_money(l['price'])),
                             trailing: selected == l['id']
-                                ? Icon(Icons.check_circle, color: cs.primary)
-                                : const Icon(Icons.circle_outlined),
+                                ? Icon(LucideIcons.circleCheck, color: cs.primary)
+                                : const Icon(LucideIcons.circle),
                             onTap: () =>
                                 setState(() => selected = l['id'] as String),
                           ),

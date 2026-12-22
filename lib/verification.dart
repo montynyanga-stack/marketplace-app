@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'design.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,7 +9,7 @@ import 'common.dart';
 import 'social.dart' show adminNotifier;
 import 'support.dart';
 
-/// A seller asks for the blue tick by sending a copy of their NRC (PDF or
+/// A seller asks for the verified badge by sending a copy of their NRC (PDF or
 /// photo) and a selfie taken in the app. The Savanna team checks both, then
 /// the seller pays the ZMW 20 fee, then the tick is switched on.
 class VerifyScreen extends StatefulWidget {
@@ -257,7 +258,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 : adminNote!),
         const SizedBox(height: 16),
       ],
-      const Text('Get the blue tick',
+      const Text('Get the verified badge',
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       const Text(
@@ -338,21 +339,21 @@ class _VerifyScreenState extends State<VerifyScreen> {
                   textAlign: TextAlign.center)));
     } else if (verified) {
       body = ListView(padding: const EdgeInsets.all(20), children: [
-        banner(LucideIcons.shieldCheck, const Color(0xFF1877F2), 'You are verified',
-            'The blue tick now shows next to your name on your posts and shop.'),
+        banner(LucideIcons.shieldCheck, context.sv.verified, 'You are verified',
+            'The verified badge now shows next to your name on your posts and shop.'),
       ]);
     } else if (status == 'pending') {
       body = ListView(padding: const EdgeInsets.all(20), children: [
-        banner(Icons.hourglass_top, Colors.orange.shade800, 'Request received',
+        banner(LucideIcons.hourglass, context.sv.warning, 'Request received',
             'We are checking your NRC and selfie. This usually takes 1 to 3 days. You will pay the ZMW 20 fee only after we approve you.'),
       ]);
     } else if (status == 'approved') {
       body = ListView(padding: const EdgeInsets.all(20), children: [
         banner(
-          Icons.check_circle_outline,
-          Colors.green.shade700,
+          LucideIcons.circleCheck,
+          context.sv.success,
           'Approved. One last step',
-          'Your documents are approved. Pay the ZMW 20 verification fee to switch on your blue tick. Message Support and we will send you the payment details.',
+          'Your documents are approved. Pay the ZMW 20 verification fee to switch on your verified badge. Message Support and we will send you the payment details.',
           action: FilledButton.icon(
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SupportScreen())),
