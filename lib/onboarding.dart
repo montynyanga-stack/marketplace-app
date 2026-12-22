@@ -37,7 +37,7 @@ const _pages = <_Page>[
   _Page(LucideIcons.house, 'Home and Market',
       'Home is your feed of new products. Market is where you search and filter by category to find exactly what you want.'),
   _Page(LucideIcons.tag, 'Sell in a minute',
-      'Tap "What are you selling?" on Home, add photos, a name and a price. Sellers share their location to keep everyone safe, and verified sellers earn a blue tick.'),
+      'Tap "What\'s on your mind?" on Home, add photos, a name and a price. Sellers share their location to keep everyone safe, and verified sellers earn a blue tick.'),
   _Page(LucideIcons.megaphone, 'Can\'t find it? Request it',
       'Post what you need in "Wanted". Sellers who have it get a message and send you offers. You choose who to chat with.'),
   _Page(LucideIcons.shieldCheck, 'Chat and stay safe',

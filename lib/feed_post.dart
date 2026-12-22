@@ -14,6 +14,8 @@ import 'reactions.dart';
 import 'profile.dart';
 import 'social.dart';
 import 'app_icons.dart';
+import 'bounce.dart';
+import 'share_sheet.dart';
 
 String timeAgo(String? iso) {
   final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
@@ -147,6 +149,9 @@ class FeedPost extends StatelessWidget {
     }
   }
 
+  void share(BuildContext c) =>
+      showShareSheet(c, text: shareTextFor(post), onShared: onShare);
+
   void copy(BuildContext c) {
     Clipboard.setData(ClipboardData(text: shareTextFor(post)));
     say(c, 'Link copied. Paste it to share.');
@@ -183,7 +188,7 @@ class FeedPost extends StatelessWidget {
             item(
                 ctx,
                 Icons.flag_outlined,
-                'Report post',
+                'Report seller',
                 () => Navigator.push(
                     c,
                     MaterialPageRoute(
@@ -499,7 +504,9 @@ class FeedPost extends StatelessWidget {
                         (mine != null && mine != 'like')
                             ? Text(reactionEmoji[mine]!,
                                 style: const TextStyle(fontSize: 16, height: 1))
-                            : const Icon(LucideIcons.thumbsUp),
+                            : Bounce(
+                                play: liked,
+                                child: const Icon(LucideIcons.thumbsUp)),
                         likes,
                         onLike,
                         color: liked ? kIconActive : null,
@@ -515,7 +522,7 @@ class FeedPost extends StatelessWidget {
                   context,
                   const Icon(LucideIcons.forward),
                   shares,
-                  () => copy(context))),
+                  () => share(context))),
             ]),
           ),
           const SizedBox(height: 6),

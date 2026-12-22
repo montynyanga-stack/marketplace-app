@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'app_icons.dart';
+import 'bounce.dart';
 import 'common.dart';
 import 'contact.dart';
 import 'report.dart';
@@ -106,8 +107,10 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
             builder: (context, _) {
               final isFav = favs.ids.contains(id);
               return IconButton(
-                icon: Icon(LucideIcons.heart,
-                    color: isFav ? kIconActive : kIconGrey),
+                icon: Bounce(
+                    play: isFav,
+                    child: Icon(LucideIcons.heart,
+                        color: isFav ? kIconActive : kIconGrey)),
                 onPressed: () async {
                   final err = await favs.toggle(id);
                   if (err != null && context.mounted) {
