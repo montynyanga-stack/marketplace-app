@@ -11,6 +11,7 @@ import 'requests.dart';
 import 'onboarding.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
+import 'design.dart';
 import 'theme.dart';
 import 'my_listings.dart';
 import 'chat.dart';
@@ -116,11 +117,11 @@ class _AccountTabState extends State<AccountTab> {
                     segments: const [
                       ButtonSegment(
                           value: ThemeMode.light,
-                          icon: Icon(Icons.light_mode),
+                          icon: Icon(LucideIcons.sun),
                           label: Text('Light')),
                       ButtonSegment(
                           value: ThemeMode.dark,
-                          icon: Icon(Icons.dark_mode),
+                          icon: Icon(LucideIcons.moon),
                           label: Text('Dark')),
                       ButtonSegment(
                           value: ThemeMode.system,
@@ -149,17 +150,18 @@ class _AccountTabState extends State<AccountTab> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final c = context.sv;
     return ListView(
       padding: EdgeInsets.zero,
       children: [
         Container(
           padding: EdgeInsets.fromLTRB(
-              20, MediaQuery.of(context).padding.top + 12, 12, 40),
+              20, MediaQuery.of(context).padding.top + 8, 8, 28),
           decoration: BoxDecoration(
             color: cs.primaryContainer,
             borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.elliptical(300, 50),
-              bottomRight: Radius.elliptical(300, 50),
+              bottomLeft: Radius.elliptical(300, 36),
+              bottomRight: Radius.elliptical(300, 36),
             ),
           ),
           child: Column(
@@ -167,11 +169,11 @@ class _AccountTabState extends State<AccountTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Account',
-                      style:
-                          TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                  Text('Account',
+                      style: SvText.screenTitle.copyWith(
+                          fontSize: 25, color: c.textPrimary)),
                   IconButton(
-                    icon: const Icon(LucideIcons.settings2, size: 28),
+                    icon: const Icon(LucideIcons.settings2, size: 23),
                     tooltip: 'Appearance',
                     onPressed: openAppearance,
                   ),
@@ -182,21 +184,21 @@ class _AccountTabState extends State<AccountTab> {
                 onTap: changePhoto,
                 child: Stack(children: [
                   CircleAvatar(
-                    radius: 48,
+                    radius: 44,
                     backgroundColor: cs.surface,
                     backgroundImage:
                         avatarUrl == null ? null : NetworkImage(avatarUrl!),
                     child: savingPhoto
                         ? const CircularProgressIndicator(strokeWidth: 2)
                         : (avatarUrl == null
-                            ? Icon(LucideIcons.userRound, size: 56, color: cs.primary)
+                            ? Icon(LucideIcons.userRound, size: 46, color: c.brandPrimary)
                             : null),
                   ),
                   Positioned(
                     right: 0,
                     bottom: 0,
                     child: CircleAvatar(
-                      radius: 16,
+                      radius: 15,
                       backgroundColor: cs.primary,
                       child: Icon(LucideIcons.camera,
                           size: 16, color: cs.onPrimary),
@@ -206,104 +208,136 @@ class _AccountTabState extends State<AccountTab> {
               ),
               const SizedBox(height: 12),
               Text(name,
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.bold)),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      color: c.textPrimary)),
               if (business.isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Text(business, style: const TextStyle(fontSize: 15)),
+                Text(business,
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary)),
               ],
               const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(LucideIcons.mail, size: 18),
+                  Icon(LucideIcons.mail, size: 14, color: c.textSecondary),
                   const SizedBox(width: 6),
                   Flexible(
-                      child: Text(email, overflow: TextOverflow.ellipsis)),
+                      child: Text(email,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 12.5, color: c.textSecondary))),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        const Align(alignment: Alignment.centerLeft, child: FoundingBadge()),
-        const SizedBox(height: 12),
-        // Testing tools: only accounts listed in public.app_admins see this.
-        ValueListenableBuilder<bool>(
-          valueListenable: adminNotifier,
-          builder: (_, isAdmin, __) => isAdmin
-              ? _MenuTile(
-                  icon: Icons.auto_awesome_outlined,
-                  label: 'Demo listings (testing)',
-                  onTap: () => go(const DemoSeedScreen()))
-              : const SizedBox.shrink(),
-        ),
-        _MenuTile(
-            icon: LucideIcons.heart,
-            label: 'Favourites',
-            onTap: () => go(const FavouritesScreen())),
+        const SizedBox(height: Sp.x16),
+        const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Sp.page),
+            child: Align(
+                alignment: Alignment.centerLeft, child: FoundingBadge())),
+        const _Group('Selling'),
         _MenuTile(
             icon: LucideIcons.store,
             label: 'My Listings',
             onTap: () => go(const MyListingsScreen())),
         _MenuTile(
+            icon: LucideIcons.megaphone,
+            label: 'My requests',
+            onTap: () => go(const WantedScreen(mine: true))),
+        const _Group('Social and saved'),
+        _MenuTile(
+            icon: LucideIcons.heart,
+            label: 'Favourites',
+            onTap: () => go(const FavouritesScreen())),
+        _MenuTile(
             icon: LucideIcons.messageCircle,
             label: 'Messages',
             onTap: () => go(const InboxScreen())),
+        const _Group('Account'),
         _MenuTile(
             icon: LucideIcons.userRound,
             label: 'My Profile',
             onTap: () => go(ProfileScreen(userId: supabase.auth.currentUser!.id))),
         _MenuTile(
-            icon: LucideIcons.megaphone,
-            label: 'My requests',
-            onTap: () => go(const WantedScreen(mine: true))),
-        _MenuTile(
-            icon: Icons.tour_outlined,
-            label: 'App tour',
-            onTap: () => go(const OnboardingScreen())),
-        _MenuTile(
-            icon: Icons.gavel_outlined,
-            label: 'Terms, Privacy & Rules',
-            onTap: () => go(const LegalScreen())),
-        _MenuTile(
-            icon: LucideIcons.headset,
-            label: 'Support',
-            onTap: () => go(const SupportScreen())),
-        ValueListenableBuilder<bool>(
-          valueListenable: adminNotifier,
-          builder: (_, isAdmin, __) => isAdmin
-              ? _MenuTile(
-                  icon: Icons.inbox_outlined,
-                  label: 'Support inbox (admin)',
-                  onTap: () => go(const SupportInboxScreen()))
-              : const SizedBox.shrink(),
-        ),
-        _MenuTile(
-            icon: LucideIcons.shieldCheck,
-            label: 'Get verified',
-            onTap: () => go(const VerifyScreen())),
-        _MenuTile(
-            icon: Icons.badge_outlined,
+            icon: LucideIcons.pencil,
             label: 'Edit Profile',
             onTap: () => go(const EditProfileScreen())),
         _MenuTile(
             icon: LucideIcons.phone,
             label: 'Edit Contact',
             onTap: () => go(const EditContactScreen())),
+        const _Group('Trust and help'),
+        _MenuTile(
+            icon: LucideIcons.shieldCheck,
+            label: 'Get verified',
+            onTap: () => go(const VerifyScreen())),
+        _MenuTile(
+            icon: LucideIcons.headset,
+            label: 'Support',
+            onTap: () => go(const SupportScreen())),
         _MenuTile(
             icon: LucideIcons.ban,
             label: 'Blocked sellers',
             onTap: () => go(const BlockedScreen())),
         _MenuTile(
+            icon: LucideIcons.fileText,
+            label: 'Terms, Privacy & Rules',
+            onTap: () => go(const LegalScreen())),
+        _MenuTile(
+            icon: LucideIcons.compass,
+            label: 'App tour',
+            onTap: () => go(const OnboardingScreen())),
+        // Admin tools: only accounts listed in public.app_admins see these.
+        ValueListenableBuilder<bool>(
+          valueListenable: adminNotifier,
+          builder: (_, isAdmin, __) => isAdmin
+              ? _MenuTile(
+                  icon: LucideIcons.sparkles,
+                  label: 'Demo listings (testing)',
+                  onTap: () => go(const DemoSeedScreen()))
+              : const SizedBox.shrink(),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: adminNotifier,
+          builder: (_, isAdmin, __) => isAdmin
+              ? _MenuTile(
+                  icon: LucideIcons.inbox,
+                  label: 'Support inbox (admin)',
+                  onTap: () => go(const SupportInboxScreen()))
+              : const SizedBox.shrink(),
+        ),
+        const SizedBox(height: Sp.x16),
+        _MenuTile(
             icon: LucideIcons.logOut,
             label: 'Log Out',
-            color: Colors.red,
+            color: context.sv.error,
             onTap: () => supabase.auth.signOut()),
         const SizedBox(height: 24),
       ],
     );
   }
+}
+
+class _Group extends StatelessWidget {
+  final String label;
+  const _Group(this.label);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.fromLTRB(Sp.page, Sp.x16, Sp.page, Sp.x4),
+      child: Text(label,
+          style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: context.sv.textMuted)));
 }
 
 class _MenuTile extends StatelessWidget {
@@ -319,45 +353,30 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final c = color ?? cs.onSurface;
+    final sv = context.sv;
+    final fg = color ?? sv.textPrimary;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      child: Material(
-        color: cs.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: cs.outlineVariant)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: color == null
-                        ? cs.primaryContainer
-                        : Colors.red.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: color ?? cs.primary),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                    child: Text(label,
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: c))),
-                Icon(LucideIcons.chevronRight, color: c),
-              ],
+      padding: const EdgeInsets.symmetric(horizontal: Sp.page, vertical: 3),
+      child: SvCard(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Row(children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: color?.withOpacity(0.12) ?? sv.surfaceSubtle,
+              borderRadius: BorderRadius.circular(Rd.chip),
             ),
+            child: Icon(icon, size: 19, color: color ?? sv.brandPrimary),
           ),
-        ),
+          const SizedBox(width: Sp.x12),
+          Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 14.5, fontWeight: FontWeight.w500, color: fg))),
+          Icon(LucideIcons.chevronRight, size: 17, color: sv.textMuted),
+        ]),
       ),
     );
   }

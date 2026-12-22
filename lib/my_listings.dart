@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
+import 'design.dart';
 
 class MyListingsScreen extends StatefulWidget {
   const MyListingsScreen({super.key});
@@ -67,6 +69,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancel')),
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: context.sv.error),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Delete')),
         ],
@@ -89,52 +92,82 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null
-              ? Center(
-                  child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(error!, textAlign: TextAlign.center)))
+              ? SvEmptyState(
+                  icon: LucideIcons.circleAlert,
+                  title: error!,
+                  actionLabel: 'Retry',
+                  onAction: load)
               : items.isEmpty
-                  ? const Center(child: Text('You have not posted anything yet.'))
+                  ? const SvEmptyState(
+                      icon: LucideIcons.store,
+                      title: 'You have not posted anything yet.')
                   : RefreshIndicator(
                       onRefresh: load,
                       child: ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(Sp.page),
                         itemCount: items.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, i) {
-                          final l = items[i];
-                          final urls = photoUrls(l);
-                          final status = l['status'] as String;
-                          return ListTile(
-                            leading: SizedBox(
-                              width: 56,
-                              height: 56,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Photo(
-                                    url: urls.isEmpty ? null : urls.first),
-                              ),
-                            ),
-                            title: Text(l['title'] as String,
-                                maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(
-                                '${priceText(l)}  |  ${status.toUpperCase()}'),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (v) {
-                                if (v == 'sold') markSold(l['id'] as String);
-                                if (v == 'delete') remove(l['id'] as String);
-                              },
-                              itemBuilder: (_) => [
-                                if (status == 'active')
-                                  const PopupMenuItem(
-                                      value: 'sold', child: Text('Mark as sold')),
-                                const PopupMenuItem(
-                                    value: 'delete', child: Text('Delete')),
-                              ],
-                            ),
-                          );
-                        },
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: Sp.x8),
+                        itemBuilder: (context, i) => row(items[i]),
                       ),
                     ),
+    );
+  }
+
+  Widget row(Map<String, dynamic> l) {
+    final c = context.sv;
+    final urls = photoUrls(l);
+    final status = l['status'] as String;
+    final label = status.isEmpty
+        ? status
+        : '${status[0].toUpperCase()}${status.substring(1)}';
+    return SvCard(
+      padding: const EdgeInsets.fromLTRB(10, 10, 2, 10),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(Rd.chip),
+          child: SizedBox(
+              width: 68,
+              height: 68,
+              child: Photo(url: urls.isEmpty ? null : urls.first)),
+        ),
+        const SizedBox(width: Sp.x12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l['title'] as String,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: SvText.cardTitle.copyWith(color: c.textPrimary)),
+            const SizedBox(height: 3),
+            Text(priceText(l),
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: c.brandPrimary)),
+            const SizedBox(height: 3),
+            Text(label,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: status == 'active' ? c.success : c.textMuted)),
+          ]),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'More',
+          icon: const Icon(LucideIcons.ellipsis),
+          onSelected: (v) {
+            if (v == 'sold') markSold(l['id'] as String);
+            if (v == 'delete') remove(l['id'] as String);
+          },
+          itemBuilder: (_) => [
+            if (status == 'active')
+              const PopupMenuItem(value: 'sold', child: Text('Mark as sold')),
+            const PopupMenuItem(value: 'delete', child: Text('Delete')),
+          ],
+        ),
+      ]),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'chat_view.dart';
 import 'common.dart';
+import 'design.dart';
 import 'edit_profile.dart';
 import 'feed_actions.dart';
 import 'feed_post.dart';
@@ -174,15 +175,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     Widget stat(String v, String l) => Column(children: [
           Text(v,
               style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           Text(l, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
         ]);
     return Column(children: [
       SizedBox(
-        height: 190,
+        height: 148,
         child: Stack(alignment: Alignment.topCenter, children: [
           Container(
-            height: 130,
+            height: 96,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [cs.primary.withOpacity(0.9), cs.primaryContainer],
@@ -192,19 +193,19 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ),
           Positioned(
-            top: 74,
+            top: 52,
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
               child: CircleAvatar(
-                radius: 52,
+                radius: 42,
                 backgroundColor: cs.primaryContainer,
                 backgroundImage: ap.isEmpty
                     ? null
                     : NetworkImage(
                         supabase.storage.from('avatars').getPublicUrl(ap)),
                 child: ap.isEmpty
-                    ? Icon(LucideIcons.userRound, size: 54, color: cs.primary)
+                    ? Icon(LucideIcons.userRound, size: 42, color: cs.primary)
                     : null,
               ),
             ),
@@ -219,11 +220,11 @@ class _ProfileScreenState extends State<ProfileScreen>
               child: Text(name,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                      fontSize: 25, fontWeight: FontWeight.w800)),
+                      fontSize: 21, fontWeight: FontWeight.w700)),
             ),
             if (isVerified(prof)) ...[
               const SizedBox(width: 6),
-              const Icon(LucideIcons.badgeCheck, size: 20, color: Color(0xFF1877F2)),
+              const VerifiedBadge(size: 19),
             ],
           ]),
           if (biz.isNotEmpty && biz != name)
@@ -249,14 +250,14 @@ class _ProfileScreenState extends State<ProfileScreen>
               padding: const EdgeInsets.only(top: 12),
               child: Text(bio,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 15.5, height: 1.3)),
+                  style: const TextStyle(fontSize: 14, height: 1.4)),
             ),
           if (area != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(LucideIcons.mapPin,
-                    size: 18, color: cs.onSurfaceVariant),
+                    size: 15, color: cs.onSurfaceVariant),
                 const SizedBox(width: 4),
                 Text(area!, style: TextStyle(color: cs.onSurfaceVariant)),
               ]),
@@ -273,7 +274,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 builder: (_) => const EditProfileScreen()));
                         load();
                       },
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icon(LucideIcons.pencil, size: 18),
                       label: const Text('Edit profile'))
                   : FilledButton.icon(
                       onPressed: posts.isEmpty ? null : message,
@@ -291,7 +292,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               sellerId: widget.userId,
                               sellerName: name,
                               listingId: posts.first['id'] as String))),
-                  icon: const Icon(Icons.star_outline),
+                  icon: const Icon(LucideIcons.star, size: 18),
                   label: const Text('Reviews'),
                 ),
               ),
@@ -339,7 +340,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
           child: Text(label,
               style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   color: on ? cs.primary : cs.onSurfaceVariant)),
         ),
@@ -392,14 +393,15 @@ class _ProfileScreenState extends State<ProfileScreen>
       body: loading && prof == null
           ? const Center(child: CircularProgressIndicator())
           : hidden404
-              ? const Center(child: Text('This profile is not available.'))
+              ? const SvEmptyState(
+                  icon: LucideIcons.userRound,
+                  title: 'This profile is not available.')
               : error != null
-                  ? Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(error!),
-                      TextButton(
-                          onPressed: load, child: const Text('Try again')),
-                    ]))
+                  ? SvEmptyState(
+                      icon: LucideIcons.circleAlert,
+                      title: error!,
+                      actionLabel: 'Try again',
+                      onAction: load)
                   : RefreshIndicator(
                       onRefresh: load,
                       child: ListView(
@@ -407,14 +409,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                         children: [
                           header(context),
                           if (posts.isEmpty && !loadingMore)
-                            Padding(
-                              padding: const EdgeInsets.all(40),
-                              child: Center(
-                                  child: Text(
-                                      isMe
-                                          ? 'You have no posts yet.'
-                                          : 'No posts yet.')),
-                            )
+                            SvEmptyState(
+                                icon: LucideIcons.store,
+                                title: isMe
+                                    ? 'You have no posts yet.'
+                                    : 'No posts yet.')
                           else if (tab == 'all') ...[
                             const SizedBox(height: 6),
                             for (final p in posts) postCard(p),
