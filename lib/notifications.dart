@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'chat_view.dart';
 import 'common.dart';
+import 'design.dart';
 import 'feed_post.dart' show shortAgo;
 import 'listing_detail.dart';
 import 'profile.dart';
@@ -221,19 +222,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null
-              ? Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(error!),
-                  TextButton(onPressed: load, child: const Text('Try again')),
-                ]))
+              ? SvEmptyState(
+                  icon: LucideIcons.circleAlert,
+                  title: error!,
+                  actionLabel: 'Try again',
+                  onAction: load)
               : items.isEmpty
-                  ? const Center(
-                      child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text(
-                          'No notifications yet.\nYou will see reactions, comments and messages here.',
-                          textAlign: TextAlign.center),
-                    ))
+                  ? const SvEmptyState(
+                      icon: LucideIcons.bell,
+                      title: 'No notifications yet.',
+                      message:
+                          'You will see reactions, comments and messages here.')
                   : RefreshIndicator(
                       onRefresh: load,
                       child: ListView.builder(
@@ -292,7 +291,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               subtitle:
                                   Text(shortAgo(n['created_at'] as String?)),
                               trailing: unread
-                                  ? Icon(Icons.circle, size: 10, color: cs.primary)
+                                  ? Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: BoxDecoration(
+                                          color: cs.primary,
+                                          shape: BoxShape.circle))
                                   : null,
                             ),
                           );

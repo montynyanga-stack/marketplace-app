@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
+import 'design.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String email;
@@ -85,6 +87,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
   }
 
+  bool hidePass = true;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -103,7 +107,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             enabled: !codeSent,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-                labelText: 'Email', border: OutlineInputBorder()),
+                labelText: 'Email', prefixIcon: Icon(LucideIcons.mail)),
           ),
           if (codeSent) ...[
             const SizedBox(height: 12),
@@ -111,14 +115,22 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               controller: codeCtrl,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
-                  labelText: 'Code from email', border: OutlineInputBorder()),
+                  labelText: 'Code from email',
+                  prefixIcon: Icon(LucideIcons.keyRound)),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: passCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                  labelText: 'New password', border: OutlineInputBorder()),
+              obscureText: hidePass,
+              decoration: InputDecoration(
+                  labelText: 'New password',
+                  prefixIcon: const Icon(LucideIcons.lockKeyhole),
+                  suffixIcon: IconButton(
+                    tooltip: hidePass ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                        hidePass ? LucideIcons.eye : LucideIcons.eyeOff),
+                    onPressed: () => setState(() => hidePass = !hidePass),
+                  )),
             ),
           ],
           if (error != null) ...[
