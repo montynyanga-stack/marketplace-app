@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../common.dart';
 
@@ -315,7 +316,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             const SizedBox(height: 10),
                             OutlinedButton.icon(
                               onPressed: () => load(),
-                              icon: const Icon(Icons.refresh),
+                              icon: const Icon(LucideIcons.refreshCw),
                               label: const Text('Retry'),
                             ),
                           ],
@@ -401,7 +402,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.send_rounded, size: 20),
+                          : const Icon(LucideIcons.send, size: 20),
                     ),
                   ),
                 ],

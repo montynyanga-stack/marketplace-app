@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'common.dart';
 import 'dart:io';
@@ -32,12 +33,12 @@ Future<XFile?> chooseImage(BuildContext context) async {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(LucideIcons.camera),
             title: const Text('Camera'),
             onTap: () => Navigator.pop(ctx, ImageSource.camera),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(LucideIcons.image),
             title: const Text('Photo gallery'),
             onTap: () => Navigator.pop(ctx, ImageSource.gallery),
           ),
@@ -104,7 +105,7 @@ class ChatImage extends StatelessWidget {
         }
         final url = snap.data;
         if (url == null) {
-          return box(const Icon(Icons.broken_image_outlined, size: 40));
+          return box(const Icon(LucideIcons.imageOff, size: 40));
         }
         return GestureDetector(
           onTap: () => Navigator.push(
@@ -120,7 +121,7 @@ class ChatImage extends StatelessWidget {
                 url,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) =>
-                    box(const Icon(Icons.broken_image_outlined, size: 40)),
+                    box(const Icon(LucideIcons.imageOff, size: 40)),
               ),
             ),
           ),

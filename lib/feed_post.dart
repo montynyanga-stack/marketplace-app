@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
 import 'blocked.dart';
@@ -12,6 +13,7 @@ import 'online.dart';
 import 'reactions.dart';
 import 'profile.dart';
 import 'social.dart';
+import 'app_icons.dart';
 
 String timeAgo(String? iso) {
   final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
@@ -173,10 +175,10 @@ class FeedPost extends StatelessWidget {
       context: c,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          item(ctx, Icons.info_outline, 'View details', () => open(c)),
-          item(ctx, Icons.bookmark_border, 'Save post', () => save(c)),
-          item(ctx, Icons.copy, 'Copy post text', () => copy(c)),
-          item(ctx, Icons.visibility_off_outlined, 'Hide post', onHide),
+          item(ctx, LucideIcons.info, 'View details', () => open(c)),
+          item(ctx, LucideIcons.bookmark, 'Save post', () => save(c)),
+          item(ctx, LucideIcons.copy, 'Copy post text', () => copy(c)),
+          item(ctx, LucideIcons.eyeOff, 'Hide post', onHide),
           if (!mine)
             item(
                 ctx,
@@ -187,7 +189,7 @@ class FeedPost extends StatelessWidget {
                     MaterialPageRoute(
                         builder: (_) => ReportScreen(listingId: id)))),
           if (!mine)
-            item(ctx, Icons.block, 'Block seller', () => block(c)),
+            item(ctx, LucideIcons.ban, 'Block seller', () => block(c)),
         ]),
       ),
     );
@@ -283,7 +285,7 @@ class FeedPost extends StatelessWidget {
             ? null
             : NetworkImage(
                 supabase.storage.from('avatars').getPublicUrl(ap)),
-        child: ap.isEmpty ? Icon(Icons.person, color: cs.primary) : null,
+        child: ap.isEmpty ? Icon(LucideIcons.userRound, color: cs.primary) : null,
       ),
     );
   }
@@ -293,14 +295,14 @@ class FeedPost extends StatelessWidget {
         width: 18,
         height: 18,
         decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-        child: const Icon(Icons.thumb_up, size: 11, color: Colors.white),
+        child: const Icon(LucideIcons.thumbsUp, size: 11, color: Colors.white),
       );
 
   // Pill button with icon + count: [thumb 65]
   Widget actionBtn(BuildContext c, Widget icon, int count, VoidCallback f,
       {Color? color, VoidCallback? onLongPress}) {
     final cs = Theme.of(c).colorScheme;
-    final col = color ?? cs.onSurfaceVariant;
+    final col = color ?? kIconGrey;
     return Material(
       color: cs.primaryContainer.withOpacity(0.35),
       borderRadius: BorderRadius.circular(20),
@@ -314,7 +316,7 @@ class FeedPost extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               IconTheme(
-                  data: IconThemeData(size: 16, color: col), child: icon),
+                  data: IconThemeData(size: 19, color: col), child: icon),
               const SizedBox(width: 5),
               Text(compact(count),
                   style: TextStyle(
@@ -360,7 +362,6 @@ class FeedPost extends StatelessWidget {
     final comments = ((stats?['comments'] ?? 0) as num).toInt();
     final shares = ((stats?['shares'] ?? 0) as num).toInt();
     final grey = Colors.grey.shade700;
-    final blue = cs.primary;
     final content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -384,7 +385,7 @@ class FeedPost extends StatelessWidget {
                       ),
                       if (isVerified(prof)) ...[
                         const SizedBox(width: 4),
-                        const Icon(Icons.verified,
+                        const Icon(LucideIcons.badgeCheck,
                             size: 16, color: Color(0xFF1877F2)),
                       ],
                     ]),
@@ -395,7 +396,7 @@ class FeedPost extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 12.5, color: grey))),
                       const SizedBox(width: 4),
-                      Icon(Icons.public, size: 13, color: grey),
+                      Icon(LucideIcons.globe, size: 13, color: grey),
                     ]),
                   ],
                 ),
@@ -407,7 +408,7 @@ class FeedPost extends StatelessWidget {
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.close, size: 22, color: grey),
+                icon: Icon(LucideIcons.x, size: 22, color: grey),
                 onPressed: onHide,
               ),
               const SizedBox(width: 2),
@@ -442,7 +443,7 @@ class FeedPost extends StatelessWidget {
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: cs.onPrimaryContainer)),
-                      Icon(Icons.chevron_right,
+                      Icon(LucideIcons.chevronRight,
                           size: 14, color: cs.onPrimaryContainer),
                     ]),
                   ),
@@ -498,24 +499,21 @@ class FeedPost extends StatelessWidget {
                         (mine != null && mine != 'like')
                             ? Text(reactionEmoji[mine]!,
                                 style: const TextStyle(fontSize: 16, height: 1))
-                            : Icon(liked
-                                ? Icons.thumb_up
-                                : Icons.thumb_up_outlined),
+                            : const Icon(LucideIcons.thumbsUp),
                         likes,
                         onLike,
-                        color: liked ? blue : null,
+                        color: liked ? kIconActive : null,
                         onLongPress: () async {
                           final r =
                               await showReactionPicker(bctx, current: mine);
                           if (r != null) onReact?.call(r);
                         },
                       ))),
-              slot(actionBtn(context, const Icon(Icons.chat_bubble_outline),
+              slot(actionBtn(context, const Icon(LucideIcons.messageSquare),
                   comments, onComment)),
               slot(actionBtn(
                   context,
-                  Transform.flip(
-                      flipX: true, child: const Icon(Icons.reply_outlined)),
+                  const Icon(LucideIcons.forward),
                   shares,
                   () => copy(context))),
             ]),

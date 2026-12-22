@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 
 // ---------------------------------------------------------------------------
@@ -26,10 +27,10 @@ Widget reactionDot(String r, double size) {
   final Widget inner;
   if (r == 'like') {
     bg = fbBlue;
-    inner = Icon(Icons.thumb_up, size: size * 0.58, color: Colors.white);
+    inner = Icon(LucideIcons.thumbsUp, size: size * 0.58, color: Colors.white);
   } else if (r == 'love') {
     bg = const Color(0xFFF33E58);
-    inner = Icon(Icons.favorite, size: size * 0.6, color: Colors.white);
+    inner = Icon(LucideIcons.heart, size: size * 0.6, color: Colors.white);
   } else {
     bg = const Color(0xFFF7B125);
     inner = Text(reactionEmoji[r] ?? '',

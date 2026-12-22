@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'app_icons.dart';
 import 'common.dart';
 import 'contact.dart';
 import 'report.dart';
@@ -104,8 +106,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
             builder: (context, _) {
               final isFav = favs.ids.contains(id);
               return IconButton(
-                icon: Icon(isFav ? Icons.favorite : Icons.favorite_border,
-                    color: isFav ? Colors.red : null),
+                icon: Icon(LucideIcons.heart,
+                    color: isFav ? kIconActive : kIconGrey),
                 onPressed: () async {
                   final err = await favs.toggle(id);
                   if (err != null && context.mounted) {
@@ -217,14 +219,14 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           .from('avatars')
                           .getPublicUrl(seller!['avatar_path'] as String)),
               child: ((seller?['avatar_path'] as String?) ?? '').isEmpty
-                  ? const Icon(Icons.person)
+                  ? const Icon(LucideIcons.userRound)
                   : null)),
           title: Row(children: [
             Flexible(
                 child: Text((seller?['full_name'] as String?) ?? 'Seller')),
             if (seller?['is_verified'] == true) ...[
               const SizedBox(width: 4),
-              const Icon(Icons.verified, size: 17, color: Color(0xFF1877F2)),
+              const Icon(LucideIcons.badgeCheck, size: 17, color: Color(0xFF1877F2)),
             ],
           ]),
           subtitle: Column(
@@ -245,7 +247,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 ),
             ],
           ),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(LucideIcons.chevronRight),
           onTap: () => Navigator.push(
               context,
               MaterialPageRoute(

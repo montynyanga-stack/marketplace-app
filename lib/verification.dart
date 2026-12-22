@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
@@ -221,7 +222,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
           CircleAvatar(
             radius: 22,
             backgroundColor: done ? Colors.green : cs.primary,
-            child: Icon(done ? Icons.check : icon, color: Colors.white),
+            child: Icon(done ? LucideIcons.check : icon, color: Colors.white),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -248,7 +249,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
     return ListView(padding: const EdgeInsets.all(20), children: [
       if (status == 'rejected') ...[
         banner(
-            Icons.info_outline,
+            LucideIcons.info,
             Colors.red.shade700,
             'Not approved',
             (adminNote ?? '').isEmpty
@@ -265,7 +266,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
       const SizedBox(height: 16),
       stepCard(
         cs: cs,
-        icon: Icons.picture_as_pdf_outlined,
+        icon: LucideIcons.fileText,
         title: '1. Your NRC',
         hint: idName ?? 'Add a copy of your NRC as a PDF, or a clear photo',
         done: idBytes != null,
@@ -280,7 +281,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
       const SizedBox(height: 12),
       stepCard(
         cs: cs,
-        icon: Icons.photo_camera_outlined,
+        icon: LucideIcons.camera,
         title: '2. Take a selfie',
         hint: selfieBytes == null
             ? 'Look at the camera in good light so we can match your face'
@@ -337,7 +338,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
                   textAlign: TextAlign.center)));
     } else if (verified) {
       body = ListView(padding: const EdgeInsets.all(20), children: [
-        banner(Icons.verified, const Color(0xFF1877F2), 'You are verified',
+        banner(LucideIcons.shieldCheck, const Color(0xFF1877F2), 'You are verified',
             'The blue tick now shows next to your name on your posts and shop.'),
       ]);
     } else if (status == 'pending') {
@@ -355,7 +356,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
           action: FilledButton.icon(
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SupportScreen())),
-            icon: const Icon(Icons.support_agent),
+            icon: const Icon(LucideIcons.headset),
             label: const Text('Message Support'),
           ),
         ),

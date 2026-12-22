@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _doneKey = 'onboarding_done_v1';
@@ -31,15 +32,15 @@ class _Page {
 }
 
 const _pages = <_Page>[
-  _Page(Icons.storefront, 'Welcome to Savanna',
+  _Page(LucideIcons.store, 'Welcome to Savanna',
       'Zambia\'s marketplace with a social feel. Browse, sell and chat with people near you, all in one place.'),
-  _Page(Icons.home_outlined, 'Home and Market',
+  _Page(LucideIcons.house, 'Home and Market',
       'Home is your feed of new products. Market is where you search and filter by category to find exactly what you want.'),
-  _Page(Icons.sell_outlined, 'Sell in a minute',
+  _Page(LucideIcons.tag, 'Sell in a minute',
       'Tap "What are you selling?" on Home, add photos, a name and a price. Sellers share their location to keep everyone safe, and verified sellers earn a blue tick.'),
-  _Page(Icons.campaign_outlined, 'Can\'t find it? Request it',
+  _Page(LucideIcons.megaphone, 'Can\'t find it? Request it',
       'Post what you need in "Wanted". Sellers who have it get a message and send you offers. You choose who to chat with.'),
-  _Page(Icons.shield_outlined, 'Chat and stay safe',
+  _Page(LucideIcons.shieldCheck, 'Chat and stay safe',
       'Chat with sellers inside the app and pay only when your item is delivered. Need help? Message Support from the Account tab.'),
 ];
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 
 Future<Set<String>> loadBlockedIds() async {
@@ -89,7 +90,7 @@ class _BlockedScreenState extends State<BlockedScreen> {
                       itemBuilder: (context, i) {
                         final p = people[i];
                         return ListTile(
-                          leading: const CircleAvatar(child: Icon(Icons.person)),
+                          leading: const CircleAvatar(child: Icon(LucideIcons.userRound)),
                           title: Text((p['full_name'] as String?) ?? 'User'),
                           trailing: OutlinedButton(
                             onPressed: () => unblock(p['id'] as String),

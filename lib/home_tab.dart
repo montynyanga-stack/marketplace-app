@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 import 'blocked.dart';
 import 'listings.dart';
@@ -6,7 +7,7 @@ import 'favourites.dart';
 
 IconData categoryIcon(String name) {
   final n = name.toLowerCase();
-  if (n.contains('phone')) return Icons.phone_android;
+  if (n.contains('phone')) return LucideIcons.smartphone;
   if (n.contains('fashion') || n.contains('cloth')) return Icons.checkroom;
   if (n.contains('shoe')) return Icons.directions_walk;
   if (n.contains('computer') || n.contains('laptop')) return Icons.laptop;
@@ -14,13 +15,13 @@ IconData categoryIcon(String name) {
   if (n.contains('furniture') || n.contains('appliance')) {
     return Icons.chair_outlined;
   }
-  if (n.contains('restaurant') || n.contains('food')) return Icons.restaurant;
+  if (n.contains('restaurant') || n.contains('food')) return LucideIcons.utensils;
   if (n.contains('wholesale') || n.contains('bulk')) {
-    return Icons.inventory_2_outlined;
+    return LucideIcons.package;
   }
   if (n.contains('beauty')) return Icons.face_retouching_natural;
-  if (n.contains('home') || n.contains('garden')) return Icons.home_outlined;
-  return Icons.category_outlined;
+  if (n.contains('home') || n.contains('garden')) return LucideIcons.house;
+  return LucideIcons.tags;
 }
 
 class HomeTab extends StatefulWidget {
@@ -163,7 +164,7 @@ class _HomeTabState extends State<HomeTab> {
                     color: cs.primary)),
           ),
           IconButton(
-            icon: const Icon(Icons.favorite_border, size: 24),
+            icon: const Icon(LucideIcons.heart, size: 24),
             tooltip: 'Favourites',
             onPressed: () => Navigator.push(
               context,
@@ -187,7 +188,7 @@ class _HomeTabState extends State<HomeTab> {
               onSubmitted: (_) => load(),
               decoration: InputDecoration(
                 hintText: 'Search for products...',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(LucideIcons.search),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
                   borderSide: BorderSide(color: cs.outlineVariant),
@@ -212,7 +213,7 @@ class _HomeTabState extends State<HomeTab> {
                 color: cs.primary,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(Icons.tune, color: cs.onPrimary),
+              child: Icon(LucideIcons.slidersHorizontal, color: cs.onPrimary),
             ),
           ),
         ],
@@ -243,16 +244,16 @@ class _HomeTabState extends State<HomeTab> {
           controller: sc,
           children: [
             ListTile(
-              leading: const Icon(Icons.public),
+              leading: const Icon(LucideIcons.globe),
               title: const Text('All areas'),
-              trailing: areaId == null ? const Icon(Icons.check) : null,
+              trailing: areaId == null ? const Icon(LucideIcons.check) : null,
               onTap: () => Navigator.pop(ctx, ''),
             ),
             for (final a in areas)
               ListTile(
-                leading: const Icon(Icons.place_outlined),
+                leading: const Icon(LucideIcons.mapPin),
                 title: Text(a['name'] as String),
-                trailing: areaId == a['id'] ? const Icon(Icons.check) : null,
+                trailing: areaId == a['id'] ? const Icon(LucideIcons.check) : null,
                 onTap: () => Navigator.pop(ctx, a['id'] as String),
               ),
           ],
@@ -274,7 +275,7 @@ class _HomeTabState extends State<HomeTab> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ActionChip(
-              avatar: Icon(Icons.place_outlined,
+              avatar: Icon(LucideIcons.mapPin,
                   size: 18, color: areaId == null ? null : cs.onPrimary),
               label: Text(areaLabel),
               backgroundColor: areaId == null ? null : cs.primary,
@@ -310,7 +311,7 @@ class _HomeTabState extends State<HomeTab> {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ActionChip(
-                avatar: const Icon(Icons.close, size: 16),
+                avatar: const Icon(LucideIcons.x, size: 16),
                 label: const Text('Clear'),
                 onPressed: () {
                   areaId = null;

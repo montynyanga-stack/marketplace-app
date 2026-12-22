@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -140,7 +141,7 @@ void showBgPicker(BuildContext context) {
             const SizedBox(height: 16),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(LucideIcons.image),
               title: const Text('Choose from gallery'),
               onTap: () async {
                 Navigator.pop(ctx);
@@ -149,7 +150,7 @@ void showBgPicker(BuildContext context) {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.restore),
+              leading: const Icon(LucideIcons.rotateCcw),
               title: const Text('Default'),
               onTap: () {
                 resetBg();

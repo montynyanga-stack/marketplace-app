@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
@@ -428,7 +429,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                       ListTile(
                         title: Text(o.value),
                         trailing: o.key == current
-                            ? const Icon(Icons.check, color: Colors.blue)
+                            ? const Icon(LucideIcons.check, color: Colors.blue)
                             : null,
                         onTap: () {
                           Navigator.pop(ctx);
@@ -499,7 +500,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
       leading: Icon(icon, color: color, size: 28),
       title: Text(label, style: const TextStyle(fontSize: 17)),
       subtitle: value == null ? null : Text(value),
-      trailing: value == null ? null : const Icon(Icons.chevron_right),
+      trailing: value == null ? null : const Icon(LucideIcons.chevronRight),
       onTap: busy ? null : onTap,
     );
   }
@@ -534,7 +535,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                           radius: 11,
                           backgroundColor: Colors.black54,
                           child:
-                              Icon(Icons.close, size: 14, color: Colors.white)),
+                              Icon(LucideIcons.x, size: 14, color: Colors.white)),
                     ),
                   ),
                 ],
@@ -613,7 +614,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                               .from('avatars')
                               .getPublicUrl(av)),
                       child: av.isEmpty
-                          ? Icon(Icons.person, color: cs.primary)
+                          ? Icon(LucideIcons.userRound, color: cs.primary)
                           : null,
                     ),
                     const SizedBox(width: 12),
@@ -640,7 +641,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.location_on, size: 16),
+                                  const Icon(LucideIcons.mapPin, size: 16),
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(locName ?? 'Choose area',
@@ -692,7 +693,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                 ),
                 photoStrip(),
                 const Divider(height: 24),
-                optionRow(Icons.photo_library, Colors.green,
+                optionRow(LucideIcons.image, Colors.green,
                     'Photos (${photos.length}/10)',
                     onTap: pickPhotos),
                 if (c == null || c['uses_condition'] == true)
@@ -719,20 +720,20 @@ class _SellFormScreenState extends State<SellFormScreen> {
                   initiallyExpanded: fields.isNotEmpty || showBulk,
                   shape: const Border(),
                   collapsedShape: const Border(),
-                  leading: const Icon(Icons.tune, size: 28),
+                  leading: const Icon(LucideIcons.slidersHorizontal, size: 28),
                   title: const Text('More details (optional)',
                       style: TextStyle(fontSize: 17)),
                   children: [
-                    optionRow(Icons.category_outlined, Colors.blue, 'Category',
+                    optionRow(LucideIcons.tags, Colors.blue, 'Category',
                         value: c == null ? 'Choose a category' : catLabel(c),
                         onTap: chooseCategory),
-                    optionRow(Icons.sell_outlined, Colors.orange, 'Price',
+                    optionRow(LucideIcons.tag, Colors.orange, 'Price',
                         value: priceCtrl.text.trim().isEmpty
                             ? 'Add a price (ZMW)'
                             : 'ZMW ${priceCtrl.text.trim()}',
                         onTap: choosePrice),
                     SwitchListTile(
-                      secondary: const Icon(Icons.price_change_outlined,
+                      secondary: const Icon(LucideIcons.badgePercent,
                           color: Colors.purple, size: 28),
                       title: const Text('Negotiable',
                           style: TextStyle(fontSize: 17)),
@@ -742,7 +743,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                     ),
                     if (c != null && c['requires_bulk'] != true)
                       SwitchListTile(
-                        secondary: const Icon(Icons.inventory_2_outlined,
+                        secondary: const Icon(LucideIcons.package,
                             color: Colors.teal, size: 28),
                         title: const Text('Sell in bulk',
                             style: TextStyle(fontSize: 17)),
@@ -886,7 +887,7 @@ class _SellScreenState extends State<SellScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(28),
         children: [
           const SizedBox(height: 40),
-          Icon(Icons.location_on_outlined, size: 72, color: cs.primary),
+          Icon(LucideIcons.mapPin, size: 72, color: cs.primary),
           const SizedBox(height: 18),
           Text(title,
               textAlign: TextAlign.center,
