@@ -171,7 +171,7 @@ class SvChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.sv;
-    final fg = selected ? Colors.white : c.textSecondary;
+    final fg = selected ? c.surface : c.textSecondary;
     return Semantics(
       button: true,
       selected: selected,

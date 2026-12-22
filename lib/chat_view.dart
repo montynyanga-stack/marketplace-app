@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
+import 'design.dart';
 import 'chat.dart';
 import 'chat_bg.dart';
 import 'emoji_panel.dart';
@@ -309,7 +310,7 @@ class _ChatScreenState extends State<ChatScreen> {
       margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
       padding: const EdgeInsets.all(6),
       constraints:
-          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
+          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
       decoration: BoxDecoration(
           color: color, borderRadius: BorderRadius.circular(18)),
       child: Column(
@@ -367,8 +368,8 @@ class _ChatScreenState extends State<ChatScreen> {
               height: 220,
               child: Center(
                 child: m['state'] == 'failed'
-                    ? const Icon(Icons.error_outline,
-                        size: 40, color: Colors.red)
+                    ? Icon(LucideIcons.circleAlert,
+                        size: 40, color: context.sv.error)
                     : const CircularProgressIndicator(strokeWidth: 2),
               ),
             ),
@@ -419,10 +420,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final mine = m['sender_id'] == supabase.auth.currentUser!.id;
     final state = m['state'];
     final body = (m['body'] as String?) ?? '';
+    final sv = context.sv;
     final color = mine
-        ? (dark ? const Color(0xFF005C4B) : const Color(0xFFD9FDD3))
-        : (dark ? const Color(0xFF202C33) : Colors.white);
-    final meta = dark ? const Color(0xFF8696A0) : const Color(0xFF667781);
+        ? (dark ? const Color(0xFF4A3220) : const Color(0xFFF6DDBF))
+        : sv.surfaceRaised;
+    final meta = sv.textSecondary;
     final align = mine ? Alignment.centerRight : Alignment.centerLeft;
 
     if (m['deleted_at'] != null) {
@@ -459,7 +461,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ? (photo ? 'Tap to remove' : 'Tap to retry')
               : clock(at(m)),
           style: TextStyle(
-              fontSize: 11, color: state == 'failed' ? Colors.red : meta)),
+              fontSize: 10.5, color: state == 'failed' ? sv.error : meta)),
       if (mine) ...[
         const SizedBox(width: 3),
         Icon(
@@ -467,9 +469,9 @@ class _ChatScreenState extends State<ChatScreen> {
                 ? (read ? LucideIcons.checkCheck : LucideIcons.check)
                 : state == 'sending'
                     ? LucideIcons.clock
-                    : Icons.error_outline,
-            color: state == 'failed' ? Colors.red : (read ? tickBlue : meta),
-            size: 16),
+                    : LucideIcons.circleAlert,
+            color: state == 'failed' ? sv.error : (read ? tickBlue : meta),
+            size: 15),
       ],
     ]);
     Widget content;
@@ -502,14 +504,15 @@ class _ChatScreenState extends State<ChatScreen> {
     } else {
       content = Container(
         margin: EdgeInsets.fromLTRB(10, tail ? 8 : 2, 10, 0),
-        padding: const EdgeInsets.fromLTRB(14, 8, 10, 5),
+        padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
         constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
+            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
         decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(18).copyWith(
-                topLeft: !mine && tail ? Radius.zero : null,
-                topRight: mine && tail ? Radius.zero : null)),
+            border: mine ? null : Border.all(color: sv.borderSubtle),
+            borderRadius: BorderRadius.circular(16).copyWith(
+                topLeft: !mine && tail ? const Radius.circular(4) : null,
+                topRight: mine && tail ? const Radius.circular(4) : null)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -520,7 +523,8 @@ class _ChatScreenState extends State<ChatScreen> {
               crossAxisAlignment: WrapCrossAlignment.end,
               spacing: 8,
               children: [
-                Text(body, style: const TextStyle(fontSize: 16)),
+                Text(body,
+                    style: SvText.body.copyWith(color: sv.textPrimary)),
                 status,
               ],
             ),
@@ -531,7 +535,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final isSel = selected == key;
     return Container(
       width: double.infinity,
-      color: isSel ? const Color(0x4434B7F1) : Colors.transparent,
+      color: isSel
+          ? sv.brandAccent.withOpacity(0.25)
+          : Colors.transparent,
       child: Align(
         alignment: align,
         child: GestureDetector(
@@ -601,6 +607,7 @@ class _ChatScreenState extends State<ChatScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancel')),
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: ctx.sv.error),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Delete')),
         ],
@@ -630,7 +637,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget inputBar(bool dark) {
-    final fill = dark ? const Color(0xFF202C33) : Colors.white;
+    final sv = context.sv;
     return SafeArea(
       top: false,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -653,7 +660,9 @@ class _ChatScreenState extends State<ChatScreen> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                      color: fill, borderRadius: BorderRadius.circular(26)),
+                      color: sv.surfaceRaised,
+                      border: Border.all(color: sv.borderSubtle),
+                      borderRadius: BorderRadius.circular(Rd.sheet)),
                   child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -673,7 +682,10 @@ class _ChatScreenState extends State<ChatScreen> {
                             textCapitalization: TextCapitalization.sentences,
                             decoration: const InputDecoration(
                                 hintText: 'Message',
+                                filled: false,
                                 border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
                                 isDense: true,
                                 contentPadding:
                                     EdgeInsets.symmetric(vertical: 14)),
@@ -696,9 +708,9 @@ class _ChatScreenState extends State<ChatScreen> {
               const SizedBox(width: 6),
               IconButton.filled(
                   style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFF1DAA61),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(52, 52)),
+                      backgroundColor: sv.brandPrimary,
+                      foregroundColor: sv.surface,
+                      minimumSize: const Size(46, 46)),
                   tooltip: hasText ? 'Send' : 'Voice note',
                   onPressed: hasText
                       ? () => send()
@@ -751,11 +763,11 @@ class _ChatScreenState extends State<ChatScreen> {
               margin: const EdgeInsets.symmetric(vertical: 8),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                  color: dark
-                      ? const Color(0xFF182229)
-                      : Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(8)),
-              child: Text(day(at(m)), style: const TextStyle(fontSize: 12)),
+                  color: context.sv.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(Rd.chip)),
+              child: Text(day(at(m)),
+                  style: TextStyle(
+                      fontSize: 11.5, color: context.sv.textSecondary)),
             ),
           bubble(keys[i], m, tail, dark),
         ]);
@@ -767,7 +779,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return AppBar(
       titleSpacing: 0,
       title: Row(children: [
-        avatar(name, otherUserId),
+        avatar(name, otherUserId, 19),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -776,17 +788,21 @@ class _ChatScreenState extends State<ChatScreen> {
               Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16)),
+                  style: const TextStyle(
+                      fontSize: 15.5, fontWeight: FontWeight.w600)),
               Text(listing,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12)),
+                  style: TextStyle(
+                      fontSize: 12, color: context.sv.textMuted)),
             ],
           ),
         ),
       ]),
       actions: [
         PopupMenuButton<String>(
+          icon: const Icon(LucideIcons.ellipsis),
+          tooltip: 'More',
           onSelected: (v) {
             if (v == 'bg') showBgPicker(context);
           },
@@ -804,6 +820,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final canCopy = m['media_path'] == null && body.isNotEmpty;
     return AppBar(
       leading: IconButton(
+          tooltip: 'Cancel selection',
           icon: const Icon(LucideIcons.x),
           onPressed: () => setState(() => selected = null)),
       title: const Text('1 selected', style: TextStyle(fontSize: 18)),
@@ -827,7 +844,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (mine)
           IconButton(
               tooltip: 'Delete',
-              icon: const Icon(LucideIcons.trash2),
+              icon: Icon(LucideIcons.trash2, color: context.sv.error),
               onPressed: () => deleteSel(key)),
       ],
     );

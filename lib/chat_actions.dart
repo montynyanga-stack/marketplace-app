@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
+import 'design.dart';
 import 'chat.dart';
 
 Future<void> deleteMessage(String id) async {
@@ -17,8 +18,6 @@ String previewOf(Map m) {
   if (t == 'file') return '📎 ${n ?? 'File'}';
   return (m['body'] as String?) ?? '';
 }
-
-const _purple = Color(0xFF6C4BD6);
 
 class QuoteBox extends StatelessWidget {
   final String who;
@@ -38,7 +37,7 @@ class QuoteBox extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 4, color: _purple),
+                Container(width: 4, color: context.sv.brandPrimary),
                 Flexible(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
@@ -47,10 +46,10 @@ class QuoteBox extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(who,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: _purple)),
+                                color: context.sv.brandPrimary)),
                         Text(text,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -91,7 +90,7 @@ class ReplyBar extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 4, color: _purple),
+              Container(width: 4, color: context.sv.brandPrimary),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
@@ -100,10 +99,10 @@ class ReplyBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(who,
-                          style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: _purple)),
+                          style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: context.sv.brandPrimary)),
                       Text(text,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -112,7 +111,10 @@ class ReplyBar extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(icon: const Icon(LucideIcons.x), onPressed: onClose),
+              IconButton(
+                  tooltip: 'Cancel reply',
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: onClose),
             ],
           ),
         ),
