@@ -148,13 +148,17 @@ class _WantedStripState extends State<WantedStrip> {
     final cs = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 4),
+        padding: const EdgeInsets.fromLTRB(16, 10, 12, 4),
         child: Row(children: [
-          Icon(LucideIcons.megaphone, color: cs.primary, size: 22),
-          const SizedBox(width: 6),
-          const Expanded(
-            child: Text('Wanted by buyers',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Icon(LucideIcons.megaphone, color: cs.primary, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Wanted by buyers',
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+              Text('Buyers ask, sellers reply',
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            ]),
           ),
           if (items.isNotEmpty)
             TextButton(
@@ -169,13 +173,14 @@ class _WantedStripState extends State<WantedStrip> {
             icon: const Icon(LucideIcons.plus, size: 18),
             label: const Text('Request'),
             style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact),
+                minimumSize: const Size(0, 38),
+                padding: const EdgeInsets.symmetric(horizontal: 14)),
           ),
         ]),
       ),
       if (items.isEmpty)
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
           child: Text(
               'Can\'t find something? Tap Request. Sellers who have it will be told and send you offers.',
               style: TextStyle(color: cs.onSurfaceVariant, height: 1.35)),
@@ -185,7 +190,7 @@ class _WantedStripState extends State<WantedStrip> {
           height: 112,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             itemCount: items.length,
             itemBuilder: (_, i) {
               final r = items[i];

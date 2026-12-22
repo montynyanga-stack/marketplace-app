@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'app_icons.dart';
 import 'bounce.dart';
@@ -160,7 +161,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final c = context.sv;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -188,16 +189,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           child: Container(
             height: 66,
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? cs.surfaceContainerHigh
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: cs.primary.withOpacity(0.08)),
+              color: c.surfaceRaised,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: c.borderSubtle),
               boxShadow: [
                 BoxShadow(
-                  color: cs.primary.withOpacity(0.16),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
+                  color: Colors.black.withOpacity(0.07),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -268,40 +267,60 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? kIconActive : kIconGrey;
+    final c = context.sv;
+    final color = selected ? c.brandPrimary : c.textMuted;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: color),
-            duration: kIconFade,
-            builder: (context, c, _) => Badge(
-              isLabelVisible: badge > 0,
-              label: Text(badge > 99 ? '99+' : '$badge'),
-              child: Bounce(
-                  play: selected,
-                  child: Icon(selected ? selectedIcon : icon,
-                      color: c, size: 24)),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: kIconFade,
+              curve: Curves.easeOut,
+              width: 52,
+              height: 28,
+              decoration: BoxDecoration(
+                color: selected
+                    ? c.brandPrimary.withOpacity(0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Center(
+                child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: color),
+                  duration: kIconFade,
+                  builder: (context, col, _) => Badge(
+                    isLabelVisible: badge > 0,
+                    label: Text(badge > 9 ? '9+' : '$badge'),
+                    child: Bounce(
+                        play: selected,
+                        child: Icon(selected ? selectedIcon : icon,
+                            color: col, size: 22)),
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          AnimatedDefaultTextStyle(
-            duration: kIconFade,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              letterSpacing: 0.2,
-              color: color,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            const SizedBox(height: 3),
+            AnimatedDefaultTextStyle(
+              duration: kIconFade,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                letterSpacing: 0.2,
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+              child: Text(label),
             ),
-            child: Text(label),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
