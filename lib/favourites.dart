@@ -134,7 +134,7 @@ class _FavouritesTabState extends State<FavouritesTab> {
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              childAspectRatio: 0.78,
+                              childAspectRatio: 0.70,
                               crossAxisSpacing: 8,
                               mainAxisSpacing: 8,
                             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 import 'blocked.dart';
@@ -152,19 +153,17 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget header(ColorScheme cs) {
+    final c = context.sv;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
       child: Row(
         children: [
           Expanded(
             child: Text('Market',
-                style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: cs.primary)),
+                style: SvText.screenTitle.copyWith(color: c.textPrimary)),
           ),
-          IconButton(
-            icon: const Icon(LucideIcons.heart, size: 24),
+          SvIconButton(
+            icon: LucideIcons.heart,
             tooltip: 'Favourites',
             onPressed: () => Navigator.push(
               context,
@@ -186,14 +185,10 @@ class _HomeTabState extends State<HomeTab> {
               controller: searchCtrl,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => load(),
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Search for products...',
-                prefixIcon: const Icon(LucideIcons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide(color: cs.outlineVariant),
-                ),
-                contentPadding: EdgeInsets.zero,
+                prefixIcon: Icon(LucideIcons.search, size: 20),
+                isDense: false,
               ),
             ),
           ),
@@ -207,13 +202,14 @@ class _HomeTabState extends State<HomeTab> {
               PopupMenuItem(value: 'high', child: Text('Price: high to low')),
             ],
             child: Container(
-              width: 52,
-              height: 52,
+              width: 50,
+              height: 50,
               decoration: BoxDecoration(
                 color: cs.primary,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(Rd.field),
               ),
-              child: Icon(LucideIcons.slidersHorizontal, color: cs.onPrimary),
+              child: Icon(LucideIcons.slidersHorizontal,
+                  size: 20, color: cs.onPrimary),
             ),
           ),
         ],
@@ -266,61 +262,46 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget filterRow(ColorScheme cs) {
+    Widget pad(Widget w) => Padding(padding: const EdgeInsets.only(right: 8), child: w);
     return SizedBox(
-      height: 44,
+      height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ActionChip(
-              avatar: Icon(LucideIcons.mapPin,
-                  size: 18, color: areaId == null ? null : cs.onPrimary),
-              label: Text(areaLabel),
-              backgroundColor: areaId == null ? null : cs.primary,
-              labelStyle:
-                  TextStyle(color: areaId == null ? null : cs.onPrimary),
-              onPressed: pickArea,
-            ),
-          ),
+          pad(SvChip(
+              label: areaLabel,
+              icon: LucideIcons.mapPin,
+              selected: areaId != null,
+              onTap: pickArea)),
           for (final k in const ['new', 'used'])
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: FilterChip(
-                label: Text(k == 'new' ? 'New' : 'Used'),
-                selected: condition == k,
-                onSelected: (on) {
-                  condition = on ? k : null;
-                  load();
-                },
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilterChip(
-              label: const Text('Negotiable'),
-              selected: negotiableOnly,
-              onSelected: (on) {
-                negotiableOnly = on;
+            pad(SvChip(
+              label: k == 'new' ? 'New' : 'Used',
+              selected: condition == k,
+              onTap: () {
+                condition = condition == k ? null : k;
                 load();
               },
-            ),
-          ),
+            )),
+          pad(SvChip(
+            label: 'Negotiable',
+            selected: negotiableOnly,
+            onTap: () {
+              negotiableOnly = !negotiableOnly;
+              load();
+            },
+          )),
           if (filtersOn)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ActionChip(
-                avatar: const Icon(LucideIcons.x, size: 16),
-                label: const Text('Clear'),
-                onPressed: () {
-                  areaId = null;
-                  condition = null;
-                  negotiableOnly = false;
-                  load();
-                },
-              ),
-            ),
+            pad(SvChip(
+              label: 'Clear',
+              icon: LucideIcons.x,
+              onTap: () {
+                areaId = null;
+                condition = null;
+                negotiableOnly = false;
+                load();
+              },
+            )),
         ],
       ),
     );
@@ -331,8 +312,7 @@ class _HomeTabState extends State<HomeTab> {
       padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          Text('Latest listings',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text('Latest listings', style: SvText.sectionTitle),
         ],
       ),
     );
@@ -361,11 +341,11 @@ class _HomeTabState extends State<HomeTab> {
       return notice('No listings found.\nPull down to refresh.');
     }
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       sliver: SliverGrid(
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          childAspectRatio: 0.72,
+          childAspectRatio: 0.70,
           crossAxisSpacing: 10,
           mainAxisSpacing: 10,
         ),

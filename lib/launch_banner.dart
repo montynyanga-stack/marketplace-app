@@ -40,15 +40,15 @@ class _LaunchBannerState extends State<LaunchBanner> {
   Widget build(BuildContext context) {
     if (_bannerDismissed) return const SizedBox.shrink();
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 2, 10),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF7A3E12), Color(0xFFB8641C), Color(0xFFE29433)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withOpacity(0.25)),
         boxShadow: [
           BoxShadow(
@@ -58,23 +58,27 @@ class _LaunchBannerState extends State<LaunchBanner> {
         ],
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(LucideIcons.award, color: Colors.white, size: 30),
-        const SizedBox(width: 12),
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: Icon(LucideIcons.award, color: Colors.white, size: 22),
+        ),
+        const SizedBox(width: 10),
         const Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Launch Access: free for a limited time',
                 style: TextStyle(
                     color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800)),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700)),
             SizedBox(height: 4),
             Text(
                 "You're a Founding Member. Savanna is too good to stay free, so enjoy it while it lasts.",
-                style: TextStyle(color: Colors.white, fontSize: 12.5, height: 1.3)),
+                style: TextStyle(color: Colors.white, fontSize: 12, height: 1.3)),
           ]),
         ),
         IconButton(
-          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          tooltip: 'Dismiss',
           onPressed: () => setState(() => _bannerDismissed = true),
           icon: const Icon(LucideIcons.x, color: Colors.white, size: 20),
         ),

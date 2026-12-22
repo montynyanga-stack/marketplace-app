@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'common.dart';
+import 'design.dart';
 import 'blocked.dart';
 import 'contact.dart';
 import 'report.dart';
@@ -51,7 +52,7 @@ String compact(num n) {
 class SeeMoreText extends StatefulWidget {
   final String text;
   final int maxLines;
-  const SeeMoreText(this.text, {super.key, this.maxLines = 2});
+  const SeeMoreText(this.text, {super.key, this.maxLines = 3});
 
   @override
   State<SeeMoreText> createState() => _SeeMoreTextState();
@@ -59,7 +60,7 @@ class SeeMoreText extends StatefulWidget {
 
 class _SeeMoreTextState extends State<SeeMoreText> {
   bool open = false;
-  static const style = TextStyle(fontSize: 16, height: 1.3);
+  static const style = TextStyle(fontSize: 14.5, height: 1.4);
   late final TapGestureRecognizer tap = TapGestureRecognizer()
     ..onTap = () => setState(() => open = true);
 
@@ -187,7 +188,7 @@ class FeedPost extends StatelessWidget {
           if (!mine)
             item(
                 ctx,
-                Icons.flag_outlined,
+                LucideIcons.flag,
                 'Report seller',
                 () => Navigator.push(
                     c,
@@ -268,7 +269,34 @@ class FeedPost extends StatelessWidget {
         ])),
       ]);
     }
-    return SizedBox(height: urls.length == 1 ? 340 : 300, child: body);
+    return AspectRatio(
+      aspectRatio: 4 / 3,
+      child: Stack(fit: StackFit.expand, children: [
+        body,
+        if (urls.length > 1)
+          Positioned(
+            top: 8,
+            right: 8,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(10)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(LucideIcons.image, size: 13, color: Colors.white),
+                  const SizedBox(width: 4),
+                  Text('${urls.length}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+    );
   }
 
   // Avatar with green "online" dot (shows when the seller is online)
@@ -303,31 +331,25 @@ class FeedPost extends StatelessWidget {
         child: const Icon(LucideIcons.thumbsUp, size: 11, color: Colors.white),
       );
 
-  // Pill button with icon + count: [thumb 65]
-  Widget actionBtn(BuildContext c, Widget icon, int count, VoidCallback f,
+  // Flat action: icon + label (counts live in the summary row above)
+  Widget actionBtn(BuildContext c, Widget icon, String label, VoidCallback f,
       {Color? color, VoidCallback? onLongPress}) {
-    final cs = Theme.of(c).colorScheme;
-    final col = color ?? kIconGrey;
-    return Material(
-      color: cs.primaryContainer.withOpacity(0.35),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: f,
-        onLongPress: onLongPress,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+    final col = color ?? c.sv.textSecondary;
+    return InkWell(
+      borderRadius: BorderRadius.circular(Rd.chip),
+      onTap: f,
+      onLongPress: onLongPress,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 42),
+        child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconTheme(
-                  data: IconThemeData(size: 19, color: col), child: icon),
-              const SizedBox(width: 5),
-              Text(compact(count),
+              IconTheme(data: IconThemeData(size: 19, color: col), child: icon),
+              const SizedBox(width: 6),
+              Text(label,
                   style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: col)),
+                      fontSize: 13, fontWeight: FontWeight.w600, color: col)),
             ]),
           ),
         ),
@@ -345,6 +367,7 @@ class FeedPost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final c = context.sv;
     final prof = post['profiles'] as Map<String, dynamic>?;
     final biz = (prof?['business_name'] as String?) ?? '';
     final name =
@@ -366,13 +389,13 @@ class FeedPost extends StatelessWidget {
     final likes = ((stats?['likes'] ?? 0) as num).toInt();
     final comments = ((stats?['comments'] ?? 0) as num).toInt();
     final shares = ((stats?['shares'] ?? 0) as num).toInt();
-    final grey = Colors.grey.shade700;
+    final grey = c.textMuted;
     final content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: avatar, name, time + globe, ... and X
+          // Header: avatar, name, time and place, overflow menu
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 0, 4),
+            padding: const EdgeInsets.fromLTRB(14, 12, 4, 4),
             child: Row(children: [
               avatar(context, ap, post['seller_id'] as String?),
               const SizedBox(width: 10),
@@ -385,38 +408,30 @@ class FeedPost extends StatelessWidget {
                         child: Text(name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w800)),
+                            style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: c.textPrimary)),
                       ),
                       if (isVerified(prof)) ...[
                         const SizedBox(width: 4),
-                        const Icon(LucideIcons.badgeCheck,
-                            size: 16, color: Color(0xFF1877F2)),
+                        const VerifiedBadge(size: 16),
                       ],
                     ]),
-                    Row(children: [
-                      Flexible(
-                          child: Text(sub,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12.5, color: grey))),
-                      const SizedBox(width: 4),
-                      Icon(LucideIcons.globe, size: 13, color: grey),
-                    ]),
+                    const SizedBox(height: 1),
+                    Text(sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: grey)),
                   ],
                 ),
               ),
               IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.more_horiz, size: 22, color: grey),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                tooltip: 'More',
+                icon: Icon(LucideIcons.ellipsis, size: 22, color: grey),
                 onPressed: () => menu(context),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: Icon(LucideIcons.x, size: 22, color: grey),
-                onPressed: onHide,
-              ),
-              const SizedBox(width: 2),
             ]),
           ),
           // Post text with "...see more"
@@ -427,36 +442,48 @@ class FeedPost extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
             child: Row(children: [
-              Text(priceText(post),
-                  style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: cs.primary)),
-              const Spacer(),
+              Expanded(
+                child: Text(priceText(post),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: c.brandPrimary)),
+              ),
               Material(
-                color: cs.primaryContainer.withOpacity(0.6),
-                borderRadius: BorderRadius.circular(14),
+                color: c.brandPrimary.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(Rd.chip),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(Rd.chip),
                   onTap: () => open(context),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('View details',
-                          style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onPrimaryContainer)),
-                      Icon(LucideIcons.chevronRight,
-                          size: 14, color: cs.onPrimaryContainer),
-                    ]),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 14, right: 8),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('View details',
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.brandPrimary)),
+                        const SizedBox(width: 2),
+                        Icon(LucideIcons.chevronRight,
+                            size: 16, color: c.brandPrimary),
+                      ]),
+                    ),
                   ),
                 ),
               ),
             ]),
           ),
-          collage(context, photoUrls(post)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: collage(context, photoUrls(post)),
+            ),
+          ),
           // Reactions summary: [badge] 65        38 comments . 1 share
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -494,9 +521,13 @@ class FeedPost extends StatelessWidget {
                     style: TextStyle(fontSize: 13, color: grey)),
             ]),
           ),
-          // Action buttons with counts: Like 65 | Comment 38 | Share 1
+          // Action row: Like | Comment | Share
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Divider(height: 1, color: c.divider),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
             child: Row(children: [
               slot(Builder(
                   builder: (bctx) => actionBtn(
@@ -507,9 +538,11 @@ class FeedPost extends StatelessWidget {
                             : Bounce(
                                 play: liked,
                                 child: const Icon(LucideIcons.thumbsUp)),
-                        likes,
+                        (mine != null && mine != 'like')
+                            ? '${mine[0].toUpperCase()}${mine.substring(1)}'
+                            : 'Like',
                         onLike,
-                        color: liked ? kIconActive : null,
+                        color: liked ? c.brandPrimary : null,
                         onLongPress: () async {
                           final r =
                               await showReactionPicker(bctx, current: mine);
@@ -517,32 +550,20 @@ class FeedPost extends StatelessWidget {
                         },
                       ))),
               slot(actionBtn(context, const Icon(LucideIcons.messageSquare),
-                  comments, onComment)),
-              slot(actionBtn(
-                  context,
-                  const Icon(LucideIcons.forward),
-                  shares,
+                  'Comment', onComment)),
+              slot(actionBtn(context, const Icon(LucideIcons.share2), 'Share',
                   () => share(context))),
             ]),
           ),
-          const SizedBox(height: 6),
         ],
       );
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      margin: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: dark ? cs.surfaceContainerHigh : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cs.primary.withOpacity(0.10)),
-        boxShadow: [
-          BoxShadow(
-            color: cs.primary.withOpacity(dark ? 0.0 : 0.10),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: c.surfaceRaised,
+        borderRadius: BorderRadius.circular(Rd.card),
+        border: Border.all(color: c.borderSubtle),
       ),
       child: content,
     );

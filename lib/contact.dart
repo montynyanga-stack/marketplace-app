@@ -101,33 +101,33 @@ class _ContactButtonsState extends State<ContactButtons> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: busy ? null : message,
+            icon: const Icon(LucideIcons.messageCircle, size: 20),
+            label: const Text('Message seller'),
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: FilledButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: busy ? null : call,
-                icon: const Icon(LucideIcons.phone),
+                icon: const Icon(LucideIcons.phone, size: 18),
                 label: const Text('Call'),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: busy ? null : whatsapp,
-                icon: const Icon(LucideIcons.messageCircle),
+                icon: const Icon(LucideIcons.messageSquare, size: 18),
                 label: const Text('WhatsApp'),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: busy ? null : message,
-            icon: const Icon(LucideIcons.messageCircle),
-            label: const Text('Message in app'),
-          ),
         ),
       ],
     );

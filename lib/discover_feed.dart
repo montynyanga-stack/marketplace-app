@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
 import 'blocked.dart';
@@ -324,22 +325,22 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
   // ---------- Header: logo + name on the left, compact icon buttons ----------
   Widget roundBtn(ColorScheme cs, IconData icon, VoidCallback f,
       {int badge = 0, String? tip}) {
+    final c = context.sv;
     return Padding(
-      padding: const EdgeInsets.only(left: 8),
-      child: Material(
-        color: cs.primaryContainer.withOpacity(0.6),
-        shape: const CircleBorder(),
+      padding: const EdgeInsets.only(left: 4),
+      child: Tooltip(
+        message: tip ?? '',
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: f,
           child: SizedBox(
-            width: 38,
-            height: 38,
+            width: 44,
+            height: 44,
             child: Center(
               child: Badge(
                 isLabelVisible: badge > 0,
-                label: Text(badge > 99 ? '99+' : '$badge'),
-                child: Icon(icon, size: 22, color: cs.onSurface),
+                label: Text(badge > 9 ? '9+' : '$badge'),
+                child: Icon(icon, size: 22, color: c.textPrimary),
               ),
             ),
           ),
@@ -350,7 +351,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
 
   Widget header(ColorScheme cs) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 10, 6),
+      padding: const EdgeInsets.fromLTRB(16, 6, 8, 4),
       child: Row(children: [
         Image.asset(
           'savanna-icon-foreground.png',
@@ -364,13 +365,14 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         Expanded(
           child: Text('Savanna',
               style: TextStyle(
-                  fontSize: 25,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
+                  letterSpacing: -0.4,
                   color: cs.primary)),
         ),
         roundBtn(cs, LucideIcons.search,
-            () => setState(() => showSearch = !showSearch)),
+            () => setState(() => showSearch = !showSearch),
+            tip: 'Search'),
         ValueListenableBuilder<int>(
           valueListenable: notifUnread,
           builder: (_, n, __) => roundBtn(
@@ -380,59 +382,81 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const NotificationsScreen())),
-              badge: n),
+              badge: n,
+              tip: 'Notifications'),
         ),
         roundBtn(cs, LucideIcons.messageCircle,
             () => widget.onOpenChats?.call(),
-            badge: widget.unread),
+            badge: widget.unread,
+            tip: 'Messages'),
       ]),
     );
   }
 
   // ---------- Composer ----------
   Widget composer(ColorScheme cs) {
+    final c = context.sv;
     final av = myAvatar ?? '';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: c.surfaceRaised,
+        borderRadius: BorderRadius.circular(Rd.card),
+        border: Border.all(color: c.borderSubtle),
+      ),
       child: Row(children: [
         GestureDetector(
           onTap: () => openProfile(context, supabase.auth.currentUser?.id),
           child: CircleAvatar(
-          radius: 20,
-          backgroundColor: cs.primaryContainer,
-          backgroundImage: av.isEmpty
-              ? null
-              : NetworkImage(supabase.storage.from('avatars').getPublicUrl(av)),
-          child: av.isEmpty ? Icon(LucideIcons.userRound, color: cs.primary) : null,
-        )),
+            radius: 19,
+            backgroundColor: cs.primaryContainer,
+            backgroundImage: av.isEmpty
+                ? null
+                : NetworkImage(supabase.storage.from('avatars').getPublicUrl(av)),
+            child: av.isEmpty
+                ? Icon(LucideIcons.userRound, size: 20, color: cs.primary)
+                : null,
+          ),
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
             onTap: () => openComposer(),
             child: Container(
-              height: 40,
+              height: 44,
               alignment: Alignment.centerLeft,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: cs.primaryContainer.withOpacity(0.45),
+                color: c.surfaceSubtle,
                 borderRadius: BorderRadius.circular(22),
               ),
               child: Text('What\'s on your mind?',
-                  style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14.5, color: c.textMuted)),
             ),
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 4),
         InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => openComposer(photos: true),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(LucideIcons.image, color: Colors.green, size: 24),
-              Text('Photo', style: TextStyle(fontSize: 11)),
-            ]),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(LucideIcons.image, color: c.brandAccent, size: 22),
+                  const SizedBox(height: 2),
+                  Text('Photo',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: c.textSecondary)),
+                ]),
           ),
         ),
       ]),
@@ -441,7 +465,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
 
   Widget searchBox(ColorScheme cs) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
       child: TextField(
         controller: searchCtrl,
         autofocus: true,
@@ -449,12 +473,7 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
         onSubmitted: (_) => load(),
         decoration: InputDecoration(
           hintText: 'Search for products...',
-          prefixIcon: const Icon(LucideIcons.search),
-          isDense: true,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
-            borderSide: BorderSide(color: cs.outlineVariant),
-          ),
+          prefixIcon: const Icon(LucideIcons.search, size: 20),
         ),
       ),
     );
@@ -487,36 +506,16 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
       VoidCallback f) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: f,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: on ? cs.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: on ? cs.primary : cs.outlineVariant),
-          ),
-          child: Row(children: [
-            Icon(icon, size: 17, color: on ? cs.onPrimary : cs.onSurface),
-            const SizedBox(width: 6),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: on ? cs.onPrimary : cs.onSurface)),
-          ]),
-        ),
-      ),
+      child: SvChip(label: label, icon: icon, selected: on, onTap: f),
     );
   }
 
   Widget chips(ColorScheme cs) {
     return SizedBox(
-      height: 46,
+      height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         children: [
           chip(cs, LucideIcons.layoutList, 'All', catId == null, () {
             searchCtrl.clear();
