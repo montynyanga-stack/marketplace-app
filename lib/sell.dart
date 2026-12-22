@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'design.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
@@ -429,7 +430,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                       ListTile(
                         title: Text(o.value),
                         trailing: o.key == current
-                            ? const Icon(LucideIcons.check, color: Colors.blue)
+                            ? Icon(LucideIcons.check, color: context.sv.brandPrimary)
                             : null,
                         onTap: () {
                           Navigator.pop(ctx);
@@ -551,7 +552,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.add_photo_alternate_outlined),
+                child: const Icon(LucideIcons.imagePlus),
               ),
             ),
         ],
@@ -649,7 +650,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w600)),
                                   ),
-                                  const Icon(Icons.arrow_drop_down, size: 20),
+                                  const Icon(LucideIcons.chevronDown, size: 20),
                                 ],
                               ),
                             ),
@@ -700,7 +701,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                     child: Row(children: [
-                      const Icon(Icons.star_outline,
+                      const Icon(LucideIcons.star,
                           color: Colors.amber, size: 28),
                       const SizedBox(width: 16),
                       for (final k in const ['new', 'used'])
