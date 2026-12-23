@@ -37,10 +37,14 @@ class _ReferralScreenState extends State<ReferralScreen> {
   String? error;
   String method = 'Airtel Money';
   bool busy = false;
+  bool approved = false;
+  bool saved = false;
 
   @override
   void initState() {
     super.initState();
+    phoneCtrl.text =
+        '${Supabase.instance.client.auth.currentUser?.userMetadata?['phone'] ?? ''}';
     load();
   }
 
@@ -55,8 +59,15 @@ class _ReferralScreenState extends State<ReferralScreen> {
   Future<void> load() async {
     try {
       final res = await Supabase.instance.client.rpc('referral_summary');
+      final acc = await Supabase.instance.client.rpc('payout_account');
       if (mounted) {
         setState(() {
+          saved = acc != null;
+          approved = acc != null && acc['approved'] == true;
+          if (acc != null) {
+            method = '${acc['method']}';
+            accountCtrl.text = '${acc['account']}';
+          }
           data = Map<String, dynamic>.from(res as Map);
           error = null;
         });
@@ -151,16 +162,28 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       decoration: const InputDecoration(
                           labelText: 'Number or bank account details')),
                   const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: busy || balance < 20
+                  OutlinedButton(
+                    onPressed: busy
                         ? null
                         : () => send(
-                            'request_payout',
+                            'save_payout_account',
                             {
                               'p_method': method,
                               'p_account': accountCtrl.text
                             },
-                            'Withdrawal requested.'),
+                            'Saved. Waiting for approval.'),
+                    child: const Text('Save payout details'),
+                  ),
+                  if (saved)
+                    Text(approved
+                        ? 'Your payout details are approved.'
+                        : 'Your payout details are waiting for approval.'),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: busy || balance < 20 || !approved
+                        ? null
+                        : () =>
+                            send('request_payout', {}, 'Withdrawal requested.'),
                     child: const Text('Request withdrawal'),
                   ),
                   const SvSectionTitle('Have a friend’s code?'),

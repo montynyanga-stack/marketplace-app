@@ -21,6 +21,7 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final nameCtrl = TextEditingController();
+  final phoneCtrl = TextEditingController();
   final emailCtrl = TextEditingController();
   final passCtrl = TextEditingController();
   final confirmCtrl = TextEditingController();
@@ -49,6 +50,7 @@ class _AuthScreenState extends State<AuthScreen> {
     authSub?.cancel();
     confirmCtrl.dispose();
     nameCtrl.dispose();
+    phoneCtrl.dispose();
     emailCtrl.dispose();
     passCtrl.dispose();
     super.dispose();
@@ -61,6 +63,12 @@ class _AuthScreenState extends State<AuthScreen> {
 
     if (email.isEmpty || pass.length < 6) {
       setState(() => error = 'Enter an email and a password of 6+ characters.');
+      return;
+    }
+    final phone = phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (!isLogin &&
+        !RegExp(r'^(260|0)?[79][5-7][0-9]{7}$').hasMatch(phone)) {
+      setState(() => error = 'Enter a valid Airtel, MTN or Zamtel number.');
       return;
     }
     if (!isLogin && name.isEmpty) {
@@ -91,7 +99,7 @@ class _AuthScreenState extends State<AuthScreen> {
         final res = await supabase.auth.signUp(
           email: email,
           password: pass,
-          data: {'full_name': name},
+          data: {'full_name': name, 'phone': phone},
         );
         if (res.session == null && mounted) {
           setState(() {
@@ -239,6 +247,15 @@ class _AuthScreenState extends State<AuthScreen> {
                         textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.name],
                         decoration: field('Full name', LucideIcons.userRound),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (!isLogin) ...[
+                      TextField(
+                        controller: phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        decoration: field('Mobile number', LucideIcons.phone),
                       ),
                       const SizedBox(height: 12),
                     ],
