@@ -1,4 +1,5 @@
 import 'referral.dart';
+import 'referral_admin.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'demo_seed.dart';
@@ -317,6 +318,15 @@ class _AccountTabState extends State<AccountTab> {
                   icon: LucideIcons.inbox,
                   label: 'Support inbox (admin)',
                   onTap: () => go(const SupportInboxScreen()))
+              : const SizedBox.shrink(),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: adminNotifier,
+          builder: (_, isAdmin, __) => isAdmin
+              ? _MenuTile(
+                  icon: LucideIcons.banknote,
+                  label: 'Referral approvals (admin)',
+                  onTap: () => go(const ReferralAdminScreen()))
               : const SizedBox.shrink(),
         ),
         const SizedBox(height: Sp.x16),
