@@ -1,3 +1,4 @@
+import 'referral.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'demo_seed.dart';
@@ -291,6 +292,10 @@ class _AccountTabState extends State<AccountTab> {
             icon: LucideIcons.fileText,
             label: 'Terms, Privacy & Rules',
             onTap: () => go(const LegalScreen())),
+        _MenuTile(
+            icon: LucideIcons.gift,
+            label: 'Refer and earn',
+            onTap: () => go(const ReferralScreen())),
         _MenuTile(
             icon: LucideIcons.compass,
             label: 'App tour',

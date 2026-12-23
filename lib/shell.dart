@@ -1,3 +1,4 @@
+import 'referral.dart';
 import 'package:flutter/material.dart';
 import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -43,6 +44,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     favs.load();
     loadAdmin();
+    recordDevice();
     refreshNotifUnread();
     final myId = supabase.auth.currentUser?.id;
     if (myId != null) {
