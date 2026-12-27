@@ -6,6 +6,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'referral_rules.dart';
+
 
 Future<String?> _deviceId() async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
@@ -213,9 +215,6 @@ class _ReferralScreenState extends State<ReferralScreen> {
     );
   }
 
-  String masked(String v) =>
-      v.length <= 3 ? '•••' : '••••••${v.substring(v.length - 3)}';
-
   @override
   Widget build(BuildContext context) => Theme(data: theme, child: page());
 
@@ -297,7 +296,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     ]),
                     card(title: 'Payout details', [
                       if (saved && !editing) ...[
-                        Text('$method  ${masked(accountCtrl.text)}'),
+                        Text('$method  ${maskAccount(accountCtrl.text)}'),
                         note(approved ? 'Approved' : 'Waiting for approval'),
                         const SizedBox(height: 12),
                         OutlinedButton(
@@ -345,7 +344,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       const SizedBox(height: 8),
                       FilledButton(
                         onPressed:
-                            busy || balance < 20 || !approved || editing
+                            busy || editing ||
+                                !canWithdraw(balance, approved: approved)
                                 ? null
                                 : () => send('request_payout', {},
                                     'Withdrawal request submitted.'),

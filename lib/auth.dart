@@ -1,3 +1,4 @@
+import 'referral_rules.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -66,8 +67,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     final phone = phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (!isLogin &&
-        !RegExp(r'^(260|0)?[79][5-7][0-9]{7}$').hasMatch(phone)) {
+    if (!isLogin && !isZambianMobile(phone)) {
       setState(() => error = 'Enter a valid Airtel, MTN or Zamtel number.');
       return;
     }
