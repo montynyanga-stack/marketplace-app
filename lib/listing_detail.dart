@@ -8,6 +8,7 @@ import 'contact.dart';
 import 'report.dart';
 import 'reviews.dart';
 import 'hire_rider.dart';
+import 'orders.dart';
 import 'profile.dart';
 
 class ListingDetailScreen extends StatefulWidget {
@@ -224,6 +225,21 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         const SizedBox(height: 16),
         ContactButtons(
             listingId: x['id'] as String, title: x['title'] as String),
+        if (supabase.auth.currentUser != null &&
+            x['seller_id'] != supabase.auth.currentUser!.id) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              icon: const Icon(LucideIcons.shieldCheck, size: 18),
+              label: const Text('Order with safe delivery'),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => OrderRequestScreen(listing: x))),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         const HireRiderButton(),
         const Divider(height: 32),
