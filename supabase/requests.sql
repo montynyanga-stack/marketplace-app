@@ -71,7 +71,7 @@ begin
   end loop;
 end $$;
 alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('reaction','comment','message','request','offer'));
+  check (kind in ('reaction','comment','message','request','offer','order'));
 
 -- A new request tells every seller who has an active listing in that category.
 create or replace function public.notify_on_request()

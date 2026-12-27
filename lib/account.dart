@@ -1,4 +1,5 @@
 import 'referral.dart';
+import 'orders.dart';
 import 'referral_admin.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -250,6 +251,10 @@ class _AccountTabState extends State<AccountTab> {
             icon: LucideIcons.store,
             label: 'My Listings',
             onTap: () => go(const MyListingsScreen())),
+        _MenuTile(
+            icon: LucideIcons.package,
+            label: 'My orders',
+            onTap: () => go(const MyOrdersScreen())),
         _MenuTile(
             icon: LucideIcons.megaphone,
             label: 'My requests',

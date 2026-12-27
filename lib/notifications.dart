@@ -5,6 +5,7 @@ import 'common.dart';
 import 'design.dart';
 import 'feed_post.dart' show shortAgo;
 import 'listing_detail.dart';
+import 'orders.dart';
 import 'profile.dart';
 import 'requests.dart';
 import 'social.dart';
@@ -140,6 +141,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return '$who is looking for: $body';
       case 'offer':
         return '$who sent you an offer for "$body"';
+      case 'order':
+        return body.isEmpty ? '$who updated an order' : body;
       default:
         return '$who did something';
     }
@@ -155,6 +158,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return LucideIcons.megaphone;
       case 'offer':
         return LucideIcons.tag;
+      case 'order':
+        return LucideIcons.package;
       default:
         return LucideIcons.thumbsUp;
     }
@@ -186,7 +191,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void open(Map<String, dynamic> n) {
     markRead(n);
-    if (n['request_id'] != null) {
+    if (n['order_id'] != null) {
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => OrderDetailScreen(orderId: '${n['order_id']}')));
+    } else if (n['request_id'] != null) {
       Navigator.push(
           context,
           MaterialPageRoute(
