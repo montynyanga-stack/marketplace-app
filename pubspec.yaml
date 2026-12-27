@@ -16,6 +16,7 @@ dependencies:
   shared_preferences: ^2.3.0
   android_id: ^0.4.0
   geolocator: ^13.0.1
+  phone_numbers_parser: ^9.0.0
 
   file_picker: ^8.1.2
   record: ^6.0.0

@@ -10,6 +10,8 @@ import 'launch_banner.dart';
 import 'profile.dart';
 import 'verification.dart';
 import 'support.dart';
+import 'phone_otp.dart';
+import 'notification_settings.dart';
 import 'requests.dart';
 import 'onboarding.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -286,6 +288,23 @@ class _AccountTabState extends State<AccountTab> {
             icon: LucideIcons.shieldCheck,
             label: 'Get verified',
             onTap: () => go(const VerifyScreen())),
+        _MenuTile(
+            icon: Icons.phone_android,
+            label: supabase.auth.currentUser?.phoneConfirmedAt != null
+                ? 'Phone number verified'
+                : 'Verify phone number',
+            onTap: () {
+              if (supabase.auth.currentUser?.phoneConfirmedAt != null) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Your phone number is already verified.')));
+              } else {
+                go(const PhoneEntryScreen(purpose: OtpPurpose.verifyPhone));
+              }
+            }),
+        _MenuTile(
+            icon: Icons.notifications_outlined,
+            label: 'Notification settings',
+            onTap: () => go(const NotificationSettingsScreen())),
         _MenuTile(
             icon: LucideIcons.headset,
             label: 'Support',

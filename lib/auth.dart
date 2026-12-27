@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'reset_password.dart';
 import 'legal.dart';
+import 'phone_otp.dart';
 
 // Colours taken from the Savanna icon.
 const _amber = Color(0xFFE29433);
@@ -285,6 +286,20 @@ class _AuthScreenState extends State<AuthScreen> {
                                       builder: (_) => ResetPasswordScreen(
                                           email: emailCtrl.text.trim()))),
                           child: const Text('Forgot password?'),
+                        ),
+                      ),
+                    if (isLogin)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: loading
+                              ? null
+                              : () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) => const PhoneEntryScreen(
+                                          purpose: OtpPurpose.login))),
+                          child: const Text('Log in with a phone code'),
                         ),
                       ),
                     if (info != null) ...[

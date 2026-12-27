@@ -19,6 +19,7 @@ import 'social.dart';
 import 'listing_detail.dart';
 import 'notifications.dart';
 import 'onboarding.dart';
+import 'phone_otp.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 bool _linkOpened = false;
@@ -94,8 +95,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       });
     }
     if (linked == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) maybeShowOnboarding(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await maybeShowOnboarding(context);
+        if (!mounted) return;
+        await maybeAskVerifyPhone(context);
       });
     }
     loadUnread();
