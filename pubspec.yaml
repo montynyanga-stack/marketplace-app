@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   supabase_flutter: ^2.8.0
+  http: ^1.2.0
   image_picker: ^1.1.2
   url_launcher: ^6.3.0
   android_intent_plus: ^5.0.0
