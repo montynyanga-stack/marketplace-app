@@ -26,18 +26,20 @@ class QuoteBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent =
+        who == 'You' ? const Color(0xFF1DAB61) : const Color(0xFF5E47DE);
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          color: Colors.black.withOpacity(0.07),
+          color: Colors.black.withOpacity(0.05),
           child: IntrinsicHeight(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 4, color: context.sv.brandPrimary),
+                Container(width: 4, color: accent),
                 Flexible(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
@@ -49,7 +51,7 @@ class QuoteBox extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: context.sv.brandPrimary)),
+                                color: accent)),
                         Text(text,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -82,7 +84,7 @@ class ReplyBar extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(6, 6, 6, 0),
       decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.07),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),

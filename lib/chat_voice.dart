@@ -11,7 +11,8 @@ import 'chat_media.dart';
 import 'chat.dart';
 import 'design.dart';
 
-const _blue = Color(0xFF34B7F1);
+const _blue = Color(0xFF53BDEB);
+const _grey = Color(0xFF667781);
 
 Future<Map<String, dynamic>> sendVoice(
     String conversationId, String file, int secs, String cols) async {
@@ -180,12 +181,14 @@ class VoicePlayer extends StatefulWidget {
   final int seconds;
   final String who;
   final String? uid;
+  final Widget? trailing;
   const VoicePlayer(
       {super.key,
       this.path,
       required this.seconds,
       this.who = '?',
-      this.uid});
+      this.uid,
+      this.trailing});
   @override
   State<VoicePlayer> createState() => _VoicePlayerState();
 }
@@ -195,6 +198,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
   UrlSource? src;
   bool playing = false, loading = false, completed = false, played = false;
   Duration pos = Duration.zero;
+  double speed = 1;
   final List<StreamSubscription> subs = [];
 
   @override
@@ -267,6 +271,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
       }));
       markPlayed();
       await pl.play(src!);
+      await pl.setPlaybackRate(speed);
       if (mounted) setState(() => loading = false);
       return;
     }
@@ -275,9 +280,26 @@ class _VoicePlayerState extends State<VoicePlayer> {
       await player!.pause();
     } else if (completed) {
       await player!.play(src!);
+      await player!.setPlaybackRate(speed);
     } else {
       await player!.resume();
     }
+  }
+
+  Future<void> cycleSpeed() async {
+    final next = speed == 1 ? 1.5 : (speed == 1.5 ? 2.0 : 1.0);
+    setState(() => speed = next);
+    await player?.setPlaybackRate(next);
+  }
+
+  Future<void> seek(double f) async {
+    if (player == null || completed) await toggle();
+    final to = Duration(
+        milliseconds: (f.clamp(0.0, 1.0) * widget.seconds * 1000).round());
+    try {
+      await player?.seek(to);
+      if (mounted) setState(() => pos = to);
+    } catch (_) {}
   }
 
   @override
@@ -292,33 +314,98 @@ class _VoicePlayerState extends State<VoicePlayer> {
   Widget face() {
     final letter =
         widget.who.trim().isEmpty ? '?' : widget.who.trim()[0].toUpperCase();
+    final photo = photoOf(widget.uid);
     return SizedBox(
-      width: 50,
-      height: 46,
+      width: 46,
+      height: 44,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          left: 0,
-          top: 0,
-          child: CircleAvatar(
-            radius: 21,
-            backgroundColor: const Color(0xFFF9DADD),
-            backgroundImage: photoOf(widget.uid) == null
-                ? null
-                : NetworkImage(photoOf(widget.uid)!),
-            child: photoOf(widget.uid) != null
-                ? null
-                : Text(letter,
-                    style: const TextStyle(
-                        fontSize: 18, color: Color(0xFF7D1020))),
-          ),
+        CircleAvatar(
+          radius: 21,
+          backgroundColor: const Color(0xFFDFE5E7),
+          backgroundImage: photo == null ? null : NetworkImage(photo),
+          child: photo != null
+              ? null
+              : Text(letter,
+                  style:
+                      const TextStyle(fontSize: 18, color: Color(0xFF54656F))),
         ),
-        const Positioned(
+        Positioned(
           right: 0,
           bottom: 0,
-          child: Icon(LucideIcons.mic, size: 22, color: _blue),
+          child: Icon(LucideIcons.mic,
+              size: 18, color: played ? _blue : _grey),
         ),
       ]),
     );
+  }
+
+  Widget speedPill() => SizedBox(
+        width: 46,
+        height: 44,
+        child: Center(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: cycleSpeed,
+            child: Container(
+              width: 44,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: const Color(0x99000000),
+                  borderRadius: BorderRadius.circular(16)),
+              child: Text(
+                  '${speed == 1.5 ? '1.5' : speed.round().toString()}×',
+                  style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white)),
+            ),
+          ),
+        ),
+      );
+
+  Widget waveform(double frac) {
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      final count = (w / 4.5).floor();
+      const ball = 11.0;
+      // No loudness data is stored, so the bar shape is derived from the path.
+      final seed = (widget.path ?? '').hashCode & 0xffff;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => seek(d.localPosition.dx / w),
+        onHorizontalDragUpdate: (d) => seek(d.localPosition.dx / w),
+        child: SizedBox(
+          height: 28,
+          child: Stack(alignment: Alignment.centerLeft, children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 0; i < count; i++)
+                  Container(
+                    width: 2.5,
+                    height: 5 + ((i * 7 + seed + i * i) % 11) * 1.9,
+                    decoration: BoxDecoration(
+                        color: (i / count) < frac
+                            ? _grey
+                            : const Color(0xFFAFCBB0),
+                        borderRadius: BorderRadius.circular(2)),
+                  ),
+              ],
+            ),
+            Positioned(
+              left: frac * (w - ball),
+              child: Container(
+                width: ball,
+                height: ball,
+                decoration: BoxDecoration(
+                    color: played ? _blue : _grey, shape: BoxShape.circle),
+              ),
+            ),
+          ]),
+        ),
+      );
+    });
   }
 
   @override
@@ -326,81 +413,49 @@ class _VoicePlayerState extends State<VoicePlayer> {
     final total = widget.seconds <= 0 ? 1 : widget.seconds;
     final frac =
         (pos.inMilliseconds / (total * 1000)).clamp(0.0, 1.0).toDouble();
-    const w = 140.0;
-    const ball = 12.0;
-    final ballColor = played ? _blue : context.sv.brandPrimary;
     final shown =
         (playing || pos > Duration.zero) ? pos.inSeconds : widget.seconds;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      face(),
-      const SizedBox(width: 2),
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: loading
-                    ? const Padding(
-                        padding: EdgeInsets.all(9),
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        tooltip: playing ? 'Pause' : 'Play',
-                        icon: Icon(playing ? LucideIcons.pause : LucideIcons.play,
-                            size: 28),
-                        onPressed: widget.path == null ? null : toggle,
-                      ),
-              ),
-              SizedBox(
-                width: w,
-                height: 36,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < 34; i++)
-                          Container(
-                            width: 2.5,
-                            height: 6 + ((i * 7 + 3) % 11) * 1.8,
-                            decoration: BoxDecoration(
-                                color: (i / 34) < frac
-                                    ? ballColor
-                                    : Colors.grey.shade400,
-                                borderRadius: BorderRadius.circular(2)),
-                          ),
-                      ],
-                    ),
-                    Positioned(
-                      left: frac * (w - ball),
-                      child: Container(
-                        width: ball,
-                        height: ball,
-                        decoration: BoxDecoration(
-                            color: ballColor, shape: BoxShape.circle),
-                      ),
-                    ),
-                  ],
+    final screen = MediaQuery.sizeOf(context).width;
+    return SizedBox(
+      width: screen * .8 - 16 < 260 ? screen * .8 - 16 : 260.0,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        playing ? speedPill() : face(),
+        const SizedBox(width: 6),
+        SizedBox(
+          width: 36,
+          height: 44,
+          child: loading
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  tooltip: playing ? 'Pause' : 'Play',
+                  icon: Icon(
+                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      size: 34,
+                      color: _grey),
+                  onPressed: widget.path == null ? null : toggle,
                 ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 46),
-            child: Text(_fmt(shown), style: const TextStyle(fontSize: 12)),
-          ),
-        ],
-      ),
-      const SizedBox(width: 6),
-    ]);
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 8),
+            waveform(frac),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(_fmt(shown),
+                    style: const TextStyle(fontSize: 11, color: _grey)),
+                if (widget.trailing != null) widget.trailing!,
+              ],
+            ),
+          ]),
+        ),
+      ]),
+    );
   }
 }

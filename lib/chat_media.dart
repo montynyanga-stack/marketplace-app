@@ -90,8 +90,8 @@ class ChatImage extends StatelessWidget {
   const ChatImage({super.key, required this.path});
 
   Widget box(Widget child) => SizedBox(
-        width: 220,
-        height: 220,
+        width: 240,
+        height: 300,
         child: Center(child: child),
       );
 
@@ -115,8 +115,8 @@ class ChatImage extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(15),
             child: SizedBox(
-              width: 220,
-              height: 220,
+              width: 240,
+              height: 300,
               child: Image.network(
                 url,
                 fit: BoxFit.cover,

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -85,7 +84,7 @@ class ChatBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = context.sv.surface;
+    const fallback = Color(0xFF0B141A);
     return ValueListenableBuilder<ChatBg>(
       valueListenable: chatBg,
       builder: (context, bg, _) => Container(
@@ -94,7 +93,10 @@ class ChatBackground extends StatelessWidget {
           image: bg.image == null
               ? null
               : DecorationImage(
-                  image: MemoryImage(bg.image!), fit: BoxFit.cover),
+                  image: MemoryImage(bg.image!),
+                  fit: BoxFit.cover,
+                  colorFilter: const ColorFilter.mode(
+                      Color(0x26000000), BlendMode.darken)),
         ),
         child: child,
       ),
