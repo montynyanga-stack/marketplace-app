@@ -167,6 +167,37 @@ class FeedPost extends StatelessWidget {
     if (err == null) onHide();
   }
 
+  Future<void> delete(BuildContext c) async {
+    final messenger = ScaffoldMessenger.of(c);
+    final ok = await showDialog<bool>(
+      context: c,
+      builder: (d) => AlertDialog(
+        title: const Text('Delete post?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final gone =
+          await supabase.from('listings').delete().eq('id', id).select('id');
+      if (gone.isEmpty) throw Exception('not deleted');
+      onHide();
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(const SnackBar(content: Text('Post deleted.')));
+    } catch (_) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Could not delete. Try again.')));
+    }
+  }
+
   void menu(BuildContext c) {
     final mine = supabase.auth.currentUser?.id == post['seller_id'];
     Widget item(BuildContext ctx, IconData i, String t, VoidCallback f) =>
@@ -185,6 +216,8 @@ class FeedPost extends StatelessWidget {
           item(ctx, LucideIcons.bookmark, 'Save post', () => save(c)),
           item(ctx, LucideIcons.copy, 'Copy post text', () => copy(c)),
           item(ctx, LucideIcons.eyeOff, 'Hide post', onHide),
+          if (mine)
+            item(ctx, LucideIcons.trash2, 'Delete post', () => delete(c)),
           if (!mine)
             item(
                 ctx,
