@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'design.dart';
-import 'main.dart' show buildTheme;
+import 'chat_base_theme.dart';
 
 // The chat screen has its own fixed light palette, whatever the app theme is.
 const chatInk = Color(0xFF111B21);
@@ -29,7 +29,7 @@ const chatColors = SvColors(
 );
 
 ThemeData chatTheme() {
-  final base = buildTheme(Brightness.light);
+  final base = chatBaseTheme(Brightness.light);
   return base.copyWith(
     extensions: const [chatColors],
     colorScheme:

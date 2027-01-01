@@ -10,8 +10,8 @@ import 'legal.dart';
 import 'phone_otp.dart';
 
 // Colours taken from the Savanna icon.
-const _amber = Color(0xFFF04438);
-const _deepBrown = Color(0xFF7D1020);
+const _amber = Color(0xFFE29433);
+const _deepBrown = Color(0xFF6B3410);
 const _ink = Color(0xFF120903);
 
 class AuthScreen extends StatefulWidget {
