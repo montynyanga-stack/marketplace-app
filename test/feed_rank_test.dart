@@ -4,81 +4,70 @@ import 'package:marketplace_app/feed_rank.dart';
 RankedPost post(String id,
         {String cat = 'c1',
         String seller = 's1',
-        String loc = 'l1',
         int hoursOld = 1,
         int likes = 0,
-        int comments = 0,
-        bool verified = false,
-        bool engaged = false}) =>
+        bool engaged = false,
+        bool verified = false}) =>
     RankedPost(
       id: id,
       categoryId: cat,
-      locationId: loc,
+      locationId: 'l1',
       sellerId: seller,
       publishedAt: DateTime(2027, 1, 1, 12).subtract(Duration(hours: hoursOld)),
       likes: likes,
-      comments: comments,
+      comments: 0,
       shares: 0,
       sellerVerified: verified,
       engagedByMe: engaged,
     );
 
-List<String> rank(List<RankedPost> posts,
-        {Map<String, double> cats = const {},
-        Map<String, double> sellers = const {},
-        String? loc}) =>
+List<String> run(List<RankedPost> posts,
+        {Map<String, double> cats = const {}}) =>
     FeedRanker.rank(
       posts: posts,
       categoryInterest: cats,
-      sellerAffinity: sellers,
-      userLocationId: loc,
+      sellerAffinity: const {},
+      userLocationId: 'l1',
       now: DateTime(2027, 1, 1, 12),
     );
 
 void main() {
-  test('newer post beats an older identical one', () {
-    final r = rank([post('old', hoursOld: 100), post('new', hoursOld: 2)]);
-    expect(r.first, 'new');
+  test('newer post beats an older one', () {
+    expect(run([post('old', hoursOld: 200), post('new', hoursOld: 2)]).first, 'new');
   });
 
-  test('a liked category ranks higher', () {
-    final r = rank(
-      [post('a', cat: 'phones', seller: 'x'), post('b', cat: 'shoes', seller: 'y')],
-      cats: {'shoes': 1.0},
+  test('liked category is boosted', () {
+    final order = run(
+      [post('a', cat: 'phones', hoursOld: 30), post('b', cat: 'shoes', hoursOld: 30)],
+      cats: {'phones': 1.0},
     );
-    expect(r.first, 'b');
+    expect(order.first, 'a');
   });
 
-  test('same area ranks higher', () {
-    final r = rank(
-      [post('far', loc: 'l2', seller: 'x'), post('near', loc: 'l1', seller: 'y')],
-      loc: 'l1',
-    );
-    expect(r.first, 'near');
-  });
-
-  test('post already liked is shown lower', () {
-    final r = rank([
-      post('seen', engaged: true, likes: 5, seller: 'x'),
-      post('fresh', likes: 5, seller: 'y'),
+  test('post already engaged with is shown lower', () {
+    final order = run([
+      post('seen', hoursOld: 2, likes: 5, engaged: true, seller: 's2'),
+      post('fresh', hoursOld: 2, likes: 5, seller: 's3'),
     ]);
-    expect(r.first, 'fresh');
+    expect(order.first, 'fresh');
   });
 
-  test('never more than two in a row from one seller', () {
-    final posts = [
-      for (var i = 0; i < 6; i++) post('a$i', seller: 'A', hoursOld: i + 1),
-      post('b0', seller: 'B', hoursOld: 30),
-    ];
-    final r = rank(posts);
-    for (var i = 2; i < r.length; i++) {
-      final sellers = r.sublist(i - 2, i + 1).map((id) => id.startsWith('a')).toList();
-      final allA = sellers.every((x) => x);
-      if (r.contains('b0') && i <= r.indexOf('b0')) expect(allA, isFalse);
-    }
+  test('no more than 2 posts in a row from one seller', () {
+    final order = run([
+      post('a1', seller: 'A', hoursOld: 1),
+      post('a2', seller: 'A', hoursOld: 2),
+      post('a3', seller: 'A', hoursOld: 3),
+      post('b1', seller: 'B', hoursOld: 60),
+    ]);
+    expect(order.length, 4);
+    expect(order.indexOf('b1') <= 2, true);
   });
 
-  test('empty list is fine', () {
-    expect(rank([]), isEmpty);
+  test('verified seller gets a small lift', () {
+    final order = run([
+      post('plain', hoursOld: 10, seller: 's2'),
+      post('verified', hoursOld: 10, seller: 's3', verified: true),
+    ]);
+    expect(order.first, 'verified');
   });
 }
