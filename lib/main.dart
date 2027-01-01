@@ -20,18 +20,18 @@ Future<void> main() async {
 }
 
 ThemeData buildTheme(Brightness b) {
-  const seed = Color(0xFF7A3E12);
+  const seed = Color(0xFF7D1020);
   final base = ColorScheme.fromSeed(seedColor: seed, brightness: b);
   final dark = b == Brightness.dark;
   final sv = dark ? SvColors.dark : SvColors.light;
   final cs = dark
       ? base.copyWith(
           primary: sv.brandPrimary,
-          onPrimary: const Color(0xFF3B1A05),
-          primaryContainer: const Color(0xFF5A2C0B),
-          onPrimaryContainer: const Color(0xFFF6DDBF),
-          secondaryContainer: const Color(0xFF5A2C0B),
-          onSecondaryContainer: const Color(0xFFF6DDBF),
+          onPrimary: const Color(0xFF4A0711),
+          primaryContainer: const Color(0xFF5C0D19),
+          onPrimaryContainer: const Color(0xFFF9DADD),
+          secondaryContainer: const Color(0xFF5C0D19),
+          onSecondaryContainer: const Color(0xFFF9DADD),
           surface: sv.surface,
           onSurface: sv.textPrimary,
           onSurfaceVariant: sv.textSecondary,
@@ -41,9 +41,9 @@ ThemeData buildTheme(Brightness b) {
       : base.copyWith(
           primary: sv.brandPrimary,
           onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFF6DDBF),
+          primaryContainer: const Color(0xFFF9DADD),
           onPrimaryContainer: sv.brandDeep,
-          secondaryContainer: const Color(0xFFF6DDBF),
+          secondaryContainer: const Color(0xFFF9DADD),
           onSecondaryContainer: sv.brandDeep,
           surface: sv.surface,
           onSurface: sv.textPrimary,

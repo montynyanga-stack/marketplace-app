@@ -301,7 +301,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
           top: 0,
           child: CircleAvatar(
             radius: 21,
-            backgroundColor: const Color(0xFFF3D9BC),
+            backgroundColor: const Color(0xFFF9DADD),
             backgroundImage: photoOf(widget.uid) == null
                 ? null
                 : NetworkImage(photoOf(widget.uid)!),
@@ -309,7 +309,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
                 ? null
                 : Text(letter,
                     style: const TextStyle(
-                        fontSize: 18, color: Color(0xFF6B3A1E))),
+                        fontSize: 18, color: Color(0xFF7D1020))),
           ),
         ),
         const Positioned(

@@ -422,7 +422,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final body = (m['body'] as String?) ?? '';
     final sv = context.sv;
     final color = mine
-        ? (dark ? const Color(0xFF4A3220) : const Color(0xFFF6DDBF))
+        ? (dark ? const Color(0xFF4A1C25) : const Color(0xFFF9DADD))
         : sv.surfaceRaised;
     final meta = sv.textSecondary;
     final align = mine ? Alignment.centerRight : Alignment.centerLeft;
