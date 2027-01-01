@@ -20,18 +20,18 @@ Future<void> main() async {
 }
 
 ThemeData buildTheme(Brightness b) {
-  const seed = Color(0xFF7D1020);
+  const seed = Color(0xFF7A3E12);
   final base = ColorScheme.fromSeed(seedColor: seed, brightness: b);
   final dark = b == Brightness.dark;
   final sv = dark ? SvColors.dark : SvColors.light;
   final cs = dark
       ? base.copyWith(
           primary: sv.brandPrimary,
-          onPrimary: const Color(0xFF4A0711),
-          primaryContainer: const Color(0xFF5C0D19),
-          onPrimaryContainer: const Color(0xFFF9DADD),
-          secondaryContainer: const Color(0xFF5C0D19),
-          onSecondaryContainer: const Color(0xFFF9DADD),
+          onPrimary: const Color(0xFF3B1A05),
+          primaryContainer: const Color(0xFF5A2C0B),
+          onPrimaryContainer: const Color(0xFFF6DDBF),
+          secondaryContainer: const Color(0xFF5A2C0B),
+          onSecondaryContainer: const Color(0xFFF6DDBF),
           surface: sv.surface,
           onSurface: sv.textPrimary,
           onSurfaceVariant: sv.textSecondary,
@@ -41,20 +41,14 @@ ThemeData buildTheme(Brightness b) {
       : base.copyWith(
           primary: sv.brandPrimary,
           onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFF5F5F5),
+          primaryContainer: const Color(0xFFF6DDBF),
           onPrimaryContainer: sv.brandDeep,
-          secondaryContainer: const Color(0xFFF5F5F5),
+          secondaryContainer: const Color(0xFFF6DDBF),
           onSecondaryContainer: sv.brandDeep,
           surface: sv.surface,
           onSurface: sv.textPrimary,
           onSurfaceVariant: sv.textSecondary,
           outlineVariant: sv.borderSubtle,
-          surfaceTint: Colors.transparent,
-          surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: Colors.white,
-          surfaceContainer: Colors.white,
-          surfaceContainerHigh: Colors.white,
-          surfaceContainerHighest: const Color(0xFFF5F5F5),
         );
 
   OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
