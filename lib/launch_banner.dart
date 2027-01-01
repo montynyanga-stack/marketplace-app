@@ -11,7 +11,7 @@ class FoundingBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-            colors: [Color(0xFF7A3E12), Color(0xFFE29433)]),
+            colors: [Color(0xFF7D1020), Color(0xFFF04438)]),
         borderRadius: BorderRadius.circular(20),
       ),
       child: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -44,7 +44,7 @@ class _LaunchBannerState extends State<LaunchBanner> {
       padding: const EdgeInsets.fromLTRB(14, 10, 2, 10),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF7A3E12), Color(0xFFB8641C), Color(0xFFE29433)],
+          colors: [Color(0xFF7D1020), Color(0xFFB4232F), Color(0xFFF04438)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -52,7 +52,7 @@ class _LaunchBannerState extends State<LaunchBanner> {
         border: Border.all(color: Colors.white.withOpacity(0.25)),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFF7A3E12).withOpacity(0.25),
+              color: const Color(0xFF7D1020).withOpacity(0.25),
               blurRadius: 18,
               offset: const Offset(0, 8)),
         ],
