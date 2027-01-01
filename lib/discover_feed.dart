@@ -1,4 +1,6 @@
+import 'dart:math' show min;
 import 'package:flutter/material.dart';
+import 'feed_rank.dart';
 import 'design.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'common.dart';
@@ -105,9 +107,150 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
     return result;
   }
 
+  // ---------- "For you" ranking ----------
+  // With no search and no category, the newest posts are ranked for this
+  // person. With a search or category the feed stays newest-first.
+  static const window = 60;
+  bool get rankedMode => searchCtrl.text.trim().isEmpty && catId == null;
+  List<Map<String, dynamic>> ranked = [];
+  int rankedCursor = 0;
+  int chronoPage = 0;
+  bool windowFull = false;
+  bool tasteLoaded = false;
+  Map<String, double> catInterest = {};
+  Map<String, double> sellerAffinity = {};
+  Set<String> engagedIds = {};
+  String? myLocationId;
+
+  Future<dynamic> fetchPosts(int from, int to, String text) {
+    Future<dynamic> run(bool v) {
+      var q = supabase
+          .from('listings')
+          .select('$listingCols, seller_id, description, published_at, '
+              'category_id, location_id, locations(name), '
+              'profiles!listings_seller_id_fkey(full_name, avatar_path, business_name${v ? ', is_verified' : ''})')
+          .eq('status', 'active');
+      if (catId != null) {
+        q = q.inFilter('category_id', descendantsOf(catId!).toList());
+      }
+      if (text.isNotEmpty) q = q.ilike('title', '%$text%');
+      return q.order('published_at', ascending: false).range(from, to);
+    }
+
+    return run(true).catchError((_) => run(false));
+  }
+
+  // What this person engages with: their own likes and comments.
+  Future<void> loadTaste() async {
+    tasteLoaded = true;
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      final me = await supabase
+          .from('profiles')
+          .select('location_id')
+          .eq('id', uid)
+          .maybeSingle();
+      myLocationId = me?['location_id'] as String?;
+    } catch (_) {}
+    try {
+      final likes = List<Map<String, dynamic>>.from(await supabase
+          .from('listing_likes')
+          .select('listing_id')
+          .eq('user_id', uid)
+          .limit(100));
+      final coms = List<Map<String, dynamic>>.from(await supabase
+          .from('listing_comments')
+          .select('listing_id')
+          .eq('user_id', uid)
+          .limit(100));
+      final weight = <String, double>{};
+      for (final r in likes) {
+        weight['${r['listing_id']}'] = (weight['${r['listing_id']}'] ?? 0) + 1;
+      }
+      for (final r in coms) {
+        weight['${r['listing_id']}'] = (weight['${r['listing_id']}'] ?? 0) + 2;
+      }
+      engagedIds = weight.keys.toSet();
+      if (engagedIds.isEmpty) return;
+      final rows = List<Map<String, dynamic>>.from(await supabase
+          .from('listings')
+          .select('id, category_id, seller_id')
+          .inFilter('id', engagedIds.toList()));
+      final cat = <String, double>{};
+      final sel = <String, double>{};
+      for (final r in rows) {
+        final w = weight['${r['id']}'] ?? 1;
+        final c = r['category_id'] as String?;
+        final sid = r['seller_id'] as String?;
+        if (c != null) cat[c] = (cat[c] ?? 0) + w;
+        if (sid != null) sel[sid] = (sel[sid] ?? 0) + w;
+      }
+      Map<String, double> norm(Map<String, double> m) {
+        if (m.isEmpty) return m;
+        final top = m.values.reduce((a, b) => a > b ? a : b);
+        return {for (final e in m.entries) e.key: e.value / top};
+      }
+
+      catInterest = norm(cat);
+      sellerAffinity = norm(sel);
+    } catch (_) {}
+  }
+
+  Future<void> loadRankedWindow() async {
+    final rows = await fetchPosts(0, window - 1, '');
+    final raw = List<Map<String, dynamic>>.from(rows);
+    windowFull = raw.length == window;
+    final list = raw
+        .where((l) =>
+            !blocked.contains(l['seller_id']) && !hidden.contains(l['id']))
+        .toList();
+    await loadCounts(list);
+    if (!tasteLoaded) await loadTaste();
+    final now = DateTime.now();
+    final items = <RankedPost>[];
+    for (final l in list) {
+      final id = l['id'] as String;
+      final c = counts[id];
+      final prof = l['profiles'] as Map<String, dynamic>?;
+      items.add(RankedPost(
+        id: id,
+        categoryId: l['category_id'] as String?,
+        locationId: l['location_id'] as String?,
+        sellerId: l['seller_id'] as String?,
+        publishedAt: DateTime.tryParse('${l['published_at']}') ?? now,
+        likes: ((c?['likes'] ?? 0) as num).toInt(),
+        comments: ((c?['comments'] ?? 0) as num).toInt(),
+        shares: ((c?['shares'] ?? 0) as num).toInt(),
+        sellerVerified: prof?['is_verified'] == true,
+        engagedByMe: engagedIds.contains(id),
+      ));
+    }
+    final order = FeedRanker.rank(
+      posts: items,
+      categoryInterest: catInterest,
+      sellerAffinity: sellerAffinity,
+      userLocationId: myLocationId,
+      now: now,
+    );
+    final byId = {for (final l in list) l['id'] as String: l};
+    ranked = [for (final id in order) byId[id]!];
+    final first = ranked.take(pageSize).toList();
+    if (mounted) {
+      setState(() {
+        posts = first;
+        rankedCursor = first.length;
+        hasMore = rankedCursor < ranked.length || windowFull;
+      });
+    }
+  }
+
   Future<void> load({bool reset = true}) async {
     if (reset) {
       page = 0;
+      chronoPage = 0;
+      rankedCursor = 0;
+      ranked = [];
       hasMore = true;
       setState(() {
         loading = true;
@@ -116,33 +259,25 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
       blocked = await loadBlockedIds();
     } else {
       if (loadingMore || !hasMore || loading) return;
+      if (rankedMode && rankedCursor < ranked.length) {
+        final end = min(rankedCursor + pageSize, ranked.length);
+        setState(() {
+          posts.addAll(ranked.sublist(rankedCursor, end));
+          rankedCursor = end;
+          hasMore = rankedCursor < ranked.length || windowFull;
+        });
+        return;
+      }
       setState(() => loadingMore = true);
     }
     try {
+      if (reset && rankedMode) {
+        await loadRankedWindow();
+        return;
+      }
       final text = searchCtrl.text.trim();
-      final from = page * pageSize;
-      Future<dynamic> run(bool v) {
-        var q = supabase
-            .from('listings')
-            .select('$listingCols, seller_id, description, published_at, '
-                'locations(name), '
-                'profiles!listings_seller_id_fkey(full_name, avatar_path, business_name${v ? ', is_verified' : ''})')
-            .eq('status', 'active');
-        if (catId != null) {
-          q = q.inFilter('category_id', descendantsOf(catId!).toList());
-        }
-        if (text.isNotEmpty) q = q.ilike('title', '%$text%');
-        return q
-            .order('published_at', ascending: false)
-            .range(from, from + pageSize - 1);
-      }
-
-      dynamic rows;
-      try {
-        rows = await run(true);
-      } catch (_) {
-        rows = await run(false);
-      }
+      final from = rankedMode ? window + chronoPage * pageSize : page * pageSize;
+      final rows = await fetchPosts(from, from + pageSize - 1, text);
       final raw = List<Map<String, dynamic>>.from(rows);
       final list =
           raw.where((l) => !blocked.contains(l['seller_id'])).toList();
@@ -154,7 +289,11 @@ class _DiscoverFeedState extends State<DiscoverFeed> {
             posts.addAll(list);
           }
           hasMore = raw.length == pageSize;
-          page++;
+          if (rankedMode) {
+            chronoPage++;
+          } else {
+            page++;
+          }
         });
         loadCounts(list);
       }
