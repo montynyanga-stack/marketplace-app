@@ -85,7 +85,7 @@ class ChatBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = context.sv.surface;
+    const fallback = Color(0xFF0F2A30);
     return ValueListenableBuilder<ChatBg>(
       valueListenable: chatBg,
       builder: (context, bg, _) => Container(

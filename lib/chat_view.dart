@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'common.dart';
 import 'design.dart';
+import 'main.dart' show buildTheme;
 import 'chat.dart';
 import 'chat_bg.dart';
 import 'emoji_panel.dart';
@@ -420,11 +421,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final mine = m['sender_id'] == supabase.auth.currentUser!.id;
     final state = m['state'];
     final body = (m['body'] as String?) ?? '';
-    final sv = context.sv;
-    final color = mine
-        ? (dark ? const Color(0xFF4A1C25) : const Color(0xFFF9DADD))
-        : sv.surfaceRaised;
-    final meta = sv.textSecondary;
+    const sv = SvColors.light;
+    final color = mine ? const Color(0xFFD9FDD3) : Colors.white;
+    const meta = Color(0xFF667781);
     final align = mine ? Alignment.centerRight : Alignment.centerLeft;
 
     if (m['deleted_at'] != null) {
@@ -509,7 +508,6 @@ class _ChatScreenState extends State<ChatScreen> {
             BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
         decoration: BoxDecoration(
             color: color,
-            border: mine ? null : Border.all(color: sv.borderSubtle),
             borderRadius: BorderRadius.circular(16).copyWith(
                 topLeft: !mine && tail ? const Radius.circular(4) : null,
                 topRight: mine && tail ? const Radius.circular(4) : null)),
@@ -524,7 +522,7 @@ class _ChatScreenState extends State<ChatScreen> {
               spacing: 8,
               children: [
                 Text(body,
-                    style: SvText.body.copyWith(color: sv.textPrimary)),
+                    style: SvText.body.copyWith(fontSize: 16, color: Colors.black)),
                 status,
               ],
             ),
@@ -637,7 +635,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget inputBar(bool dark) {
-    final sv = context.sv;
+    const sv = SvColors.light;
     return SafeArea(
       top: false,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -660,9 +658,8 @@ class _ChatScreenState extends State<ChatScreen> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                      color: sv.surfaceRaised,
-                      border: Border.all(color: sv.borderSubtle),
-                      borderRadius: BorderRadius.circular(Rd.sheet)),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(26)),
                   child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -708,9 +705,9 @@ class _ChatScreenState extends State<ChatScreen> {
               const SizedBox(width: 6),
               IconButton.filled(
                   style: IconButton.styleFrom(
-                      backgroundColor: sv.brandPrimary,
-                      foregroundColor: sv.surface,
-                      minimumSize: const Size(46, 46)),
+                      backgroundColor: const Color(0xFF1EAB61),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(50, 50)),
                   tooltip: hasText ? 'Send' : 'Voice note',
                   onPressed: hasText
                       ? () => send()
@@ -743,7 +740,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final keys = byId.keys.toList()
       ..sort((a, b) => at(byId[b]!).compareTo(at(byId[a]!)));
     if (keys.isEmpty) {
-      return const Center(child: Text('No messages yet. Say hi!'));
+      return const Center(
+          child: Text('No messages yet. Say hi!',
+              style: TextStyle(color: Colors.white)));
     }
     return ListView.builder(
       controller: scroll,
@@ -763,11 +762,11 @@ class _ChatScreenState extends State<ChatScreen> {
               margin: const EdgeInsets.symmetric(vertical: 8),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                  color: context.sv.surfaceSubtle,
+                  color: const Color(0xFFF0F2F5),
                   borderRadius: BorderRadius.circular(Rd.chip)),
               child: Text(day(at(m)),
                   style: TextStyle(
-                      fontSize: 11.5, color: context.sv.textSecondary)),
+                      fontSize: 12, color: Color(0xFF54656F))),
             ),
           bubble(keys[i], m, tail, dark),
         ]);
@@ -777,6 +776,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   PreferredSizeWidget normalBar() {
     return AppBar(
+      backgroundColor: Colors.white,
+      foregroundColor: Colors.black,
       titleSpacing: 0,
       title: Row(children: [
         avatar(name, otherUserId, 19),
@@ -789,19 +790,21 @@ class _ChatScreenState extends State<ChatScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 15.5, fontWeight: FontWeight.w600)),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black)),
               Text(listing,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12, color: context.sv.textMuted)),
+                  style: const TextStyle(
+                      fontSize: 12.5, color: Color(0xFF667781))),
             ],
           ),
         ),
       ]),
       actions: [
         PopupMenuButton<String>(
-          icon: const Icon(LucideIcons.ellipsis),
+          icon: const Icon(Icons.more_vert),
           tooltip: 'More',
           onSelected: (v) {
             if (v == 'bg') showBgPicker(context);
@@ -859,13 +862,16 @@ class _ChatScreenState extends State<ChatScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && selected != null) setState(() => selected = null);
       },
-      child: Scaffold(
-        appBar: sel != null ? selectBar(selected!, sel) : normalBar(),
-        body: ChatBackground(
-          child: Column(children: [
-            Expanded(child: messageList(dark)),
-            inputBar(dark),
-          ]),
+      child: Theme(
+        data: buildTheme(Brightness.light),
+        child: Scaffold(
+          appBar: sel != null ? selectBar(selected!, sel) : normalBar(),
+          body: ChatBackground(
+            child: Column(children: [
+              Expanded(child: messageList(dark)),
+              inputBar(dark),
+            ]),
+          ),
         ),
       ),
     );
