@@ -269,7 +269,7 @@ class VerifiedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: 'Verified seller',
-      child: Icon(LucideIcons.badgeCheck, size: size, color: context.sv.verified),
+      child: Icon(Icons.verified, size: size, color: context.sv.verified),
     );
   }
 }
