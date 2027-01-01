@@ -41,14 +41,20 @@ ThemeData buildTheme(Brightness b) {
       : base.copyWith(
           primary: sv.brandPrimary,
           onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFF9DADD),
+          primaryContainer: const Color(0xFFF5F5F5),
           onPrimaryContainer: sv.brandDeep,
-          secondaryContainer: const Color(0xFFF9DADD),
+          secondaryContainer: const Color(0xFFF5F5F5),
           onSecondaryContainer: sv.brandDeep,
           surface: sv.surface,
           onSurface: sv.textPrimary,
           onSurfaceVariant: sv.textSecondary,
           outlineVariant: sv.borderSubtle,
+          surfaceTint: Colors.transparent,
+          surfaceContainerLowest: Colors.white,
+          surfaceContainerLow: Colors.white,
+          surfaceContainer: Colors.white,
+          surfaceContainerHigh: Colors.white,
+          surfaceContainerHighest: const Color(0xFFF5F5F5),
         );
 
   OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
